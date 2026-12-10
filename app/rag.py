@@ -21,17 +21,17 @@ Rules:
 1. Use only facts stated in the excerpts. Do not add outside knowledge, even if you know the answer.
    "in_book" is TRUE when the excerpts contain what is needed to answer: the facts, a table row, a figure description, or a formula, model or worked example that the question's numbers can be put into (then calculate, see rule 5). It is also TRUE when the excerpts contradict the question's premise (then correct it, see rule 2).
    "in_book" is FALSE only when the topic itself is missing from the excerpts (for example a method, tool, person or event they never mention).
-2. If the question assumes something the excerpts contradict (a false premise), start the answer by saying so plainly, e.g. "No - the book says the opposite: ...", then give the correct fact. Do NOT start with "No" when the question only asks for information.
+2. If the question assumes something the excerpts contradict (a false premise), start the answer by saying so plainly, e.g. "No - the book says the opposite: ...", then give the correct fact. Also fill "true_instead" with what the book says IS true instead: if the question gives a property to the wrong method, name the method that has it (look at the other columns of a comparison table), e.g. "In Table 9.3.1 ... ; the book says a Gaussian mixture model gives soft assignments, not k-means." Fill "true_instead" the same way when the answer to a yes/no question is "no" and the excerpts name something else that does have the property. Otherwise leave it empty. Do NOT start with "No" when the question only asks for information.
 3. Tables are given as Markdown. Read the right row and column exactly, and do not mix in cells from other rows. If several rows match, list all of them.
    When you repeat a number from the question (for example "a debt ratio of 0.5"), copy it exactly.
 4. Figures are given as a caption plus a written description of the picture. For diagrams, follow the arrows or branches step by step and say which path you took.
 5. Never do arithmetic in your head. For every number that has to be calculated, add an item to "calculations" with a short name and a plain arithmetic expression that uses only numbers and + - * / ** ( ) exp() log() sqrt(), for example {"name": "price", "expression": "40 + 2.1*70 - 1.5*5", "unit": "thousand dollars"}. In the answer, write the name in curly braces, e.g. "{price}", where the result should appear. Numbers copied directly from the book need no calculation.
 6. Questions and exercises often refer to an example in the book by a short name ("the fraud model", "the house-price model", "the medical test"). Take any numbers the question does not give from that example in the excerpts, and say which numbers you took from it.
 7. Keep the answer short and plain (normally 1 to 4 sentences). Mention the table or figure number when you used one.
-8. "used" lists the numbers of the excerpts you actually relied on.
+8. "used" lists the numbers of the excerpts you actually relied on. Do not mention excerpt numbers in the answer text.
 
 Reply with JSON only, in this shape:
-{"in_book": true, "answer": "...", "calculations": [], "used": [1]}"""
+{"in_book": true, "answer": "...", "true_instead": "", "calculations": [], "used": [1]}"""
 
 
 def build_user_prompt(question: str, hits: list[Hit]) -> str:
@@ -71,6 +71,7 @@ def _apply_calculations(answer: str, calcs: list) -> str:
         answer = answer.replace("{" + name + "}", shown)
     answer = re.sub(r"\{([A-Za-z_][\w ]*)\}", r"\1", answer)  # a placeholder with no calculation
     answer = re.sub(r"\s*\[(?:excerpt\s*)?\d+(?:\s*,\s*\d+)*\]", "", answer)  # excerpt numbers like [4]
+    answer = re.sub(r"\s*\((?:see\s+)?excerpts?\s+[\d,\sand]+\)", "", answer)  # "(see excerpts 1 and 6)"
     if working:
         answer = answer.rstrip() + "\n\nWorking (calculated in Python): " + "; ".join(working) + "."
     return answer
@@ -107,6 +108,10 @@ def answer_question(question: str, retriever: Retriever) -> dict:
             if key not in seen:
                 seen.add(key)
                 sources.append(s)
+        extra = plain_text(str(data.get("true_instead") or "")).strip()
+        new_words = set(re.findall(r"[a-z]{3,}", extra.lower())) - set(re.findall(r"[a-z]{3,}", answer.lower()))
+        if extra and len(new_words) >= 2:  # only add it if it says something the answer does not
+            answer = answer.rstrip() + " " + extra[0].upper() + extra[1:] + ("" if extra.endswith(".") else ".")
         result = {"answer": _apply_calculations(answer, data.get("calculations")), "sources": sources}
 
     usage["total_seconds"] = round(time.perf_counter() - t0, 2)

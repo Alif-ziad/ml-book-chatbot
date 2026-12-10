@@ -49,7 +49,9 @@ If the index is missing, or the PDF has changed since it was built, the API buil
 **Docker:**
 ```bash
 docker build -t ml-book-chatbot .
-docker run -p 8000:8000 --env-file .env -v "%cd%/data/Machine_Learning_Essentials.pdf:/app/data/Machine_Learning_Essentials.pdf" ml-book-chatbot
+# run from the project folder; use the full path of the folder (PowerShell: ${PWD}, cmd: %cd%)
+docker run -p 8000:8000 --env-file .env -v "${PWD}/data/Machine_Learning_Essentials.pdf:/app/data/Machine_Learning_Essentials.pdf" ml-book-chatbot
+# optional: add  -v "${PWD}/.cache:/app/.cache"  to reuse the downloaded embedding model
 ```
 
 **Tests:**

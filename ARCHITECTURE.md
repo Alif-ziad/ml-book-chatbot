@@ -5,7 +5,7 @@
 ```
                     build time (scripts/build_index.py, or on first start)
   PDF ──► extract.py ──► blocks ──► chunks.py ──► chunks ──► retrieval.py ──► FAISS vectors + BM25
-          (PyMuPDF)      text        + figure         136       (fastembed        saved in
+          (PyMuPDF)      text        + figure         144       (fastembed        saved in
                          table       descriptions               bge-small)        data/processed/
                          figure      (data/figure_descriptions.json)
                          formula
@@ -35,7 +35,7 @@
 
 **Chunk** (`data/processed/chunks.json`):
 ```json
-{"id": 95, "type": "figure", "section": "7.1 Decision Trees", "chapter": "Chapter 7: Trees, Ensembles and Support Vector Machines",
+{"id": 100, "type": "figure", "section": "7.1 Decision Trees", "chapter": "Chapter 7: Trees, Ensembles and Support Vector Machines",
  "page": 33, "pages": [33], "label": "Figure 7.1.1",
  "text": "Figure 7.1.1. A two-level decision tree ... \nDescription of the figure: ... \nWords printed inside the figure: ...",
  "search_text": "Chapter 7 ... | 7.1 Decision Trees\n..."}

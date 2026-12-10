@@ -17,7 +17,7 @@
   ],
   "in_book": true,
   "result": {
-   "answer": "Overfitting is when a model learns the noise and accidental quirks of its particular training sample along with the real pattern, performing very well on the training data but noticeably worse on new data (see Definition 3.3.1 in excerpt).",
+   "answer": "Overfitting is when a model learns the noise and accidental quirks of its particular training sample along with the real pattern, so it performs very well on the training data but noticeably worse on new data.",
    "sources": [
     {
      "section": "3.3 Flexibility, Underfitting and Overfitting",
@@ -29,7 +29,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.14
+  "seconds": 1.21
  },
  {
   "id": "T2",
@@ -52,7 +52,7 @@
   ],
   "in_book": true,
   "result": {
-   "answer": "Dropout randomly switches off a fraction of the units during each training step, forcing the network not to rely on any single unit (all units are used when making predictions).",
+   "answer": "Dropout randomly switches off a fraction of the units during each training step, forcing the network not to rely on any single unit (all units are used only at prediction time).",
    "sources": [
     {
      "section": "8.4 Training Networks Well",
@@ -64,7 +64,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 3.75
+  "seconds": 1.6
  },
  {
   "id": "T3",
@@ -88,7 +88,7 @@
   ],
   "in_book": true,
   "result": {
-   "answer": "The validation set is a separate portion of the data that is not used for fitting but is used to compare candidate models and choose hyper-parameters. It becomes less reliable as an estimate of true performance because decisions are made by looking at it, which gradually erodes its unbiasedness.",
+   "answer": "The validation set is a separate portion of the data that is not used for fitting but is used to compare candidate models and choose hyper-parameters. It becomes less reliable as an estimate of true performance because decisions are repeatedly made by looking at it, causing it to gradually lose its independence.",
    "sources": [
     {
      "section": "5.1 Splitting the Data",
@@ -100,7 +100,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.19
+  "seconds": 2.72
  },
  {
   "id": "T4",
@@ -120,7 +120,7 @@
   ],
   "in_book": true,
   "result": {
-   "answer": "The elbow method plots the within-cluster sum of squares versus the number of clusters.",
+   "answer": "The elbow method plots the within-cluster sum of squares against the number of clusters.",
    "sources": [
     {
      "section": "9.1 Clustering",
@@ -132,7 +132,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.35
+  "seconds": 1.22
  },
  {
   "id": "T5",
@@ -157,7 +157,7 @@
   "in_book": true,
   "note": "false premise",
   "result": {
-   "answer": "No - the book says the opposite: ridge regression does not set weights exactly to zero (Table 3.5.1) and it rarely does so (Definition 3.5.1), so it is not a good choice for feature selection.",
+   "answer": "No – the book says ridge regression does not set weights exactly to zero, so it is not suitable for feature selection. Lasso regression sets weights exactly to zero and is suitable for feature selection (Table 3.5.1).",
    "sources": [
     {
      "section": "3.5 Regularisation",
@@ -173,9 +173,9 @@
     }
    ]
   },
-  "answer_ok": false,
+  "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.17
+  "seconds": 1.64
  },
  {
   "id": "B1",
@@ -196,7 +196,7 @@
   "label": "Table A.1.1",
   "in_book": true,
   "result": {
-   "answer": "According to Table A.1.1, k-nearest neighbours and Kernel SVM are marked as “slow”, meaning they do not scale well to big data.",
+   "answer": "k-nearest neighbours and Kernel SVM are the algorithms that do not scale well to big data (they are marked as “slow”).",
    "sources": [
     {
      "section": "A.1 Algorithm Selection Guide",
@@ -208,7 +208,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 2.28
+  "seconds": 1.52
  },
  {
   "id": "B2",
@@ -238,7 +238,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.0
+  "seconds": 1.18
  },
  {
   "id": "B3",
@@ -258,19 +258,25 @@
   ],
   "in_book": true,
   "result": {
-   "answer": "-1 to 1",
+   "answer": "The tanh activation function outputs values in the range –1 to 1.",
    "sources": [
     {
      "section": "8.2 Activation Functions",
      "page": 40,
      "type": "table",
      "label": "Table 8.2.1"
+    },
+    {
+     "section": "8.2 Activation Functions",
+     "page": 39,
+     "type": "text",
+     "label": ""
     }
    ]
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.23
+  "seconds": 2.04
  },
  {
   "id": "B4",
@@ -290,7 +296,7 @@
   "label": "Table 1.2.1",
   "in_book": true,
   "result": {
-   "answer": "House 3 is 32 years old and its price is 190 ( thousand dollars).",
+   "answer": "House 3 is 32 years old and its price is 190 (thousand dollars), i.e., $190,000.",
    "sources": [
     {
      "section": "1.2 Data, Features and Targets",
@@ -302,7 +308,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 0.94
+  "seconds": 1.51
  },
  {
   "id": "B5",
@@ -330,20 +336,8 @@
   "in_book": true,
   "note": "false premise",
   "result": {
-   "answer": "No - the book says the opposite: k-NN does need feature scaling because distance-based methods require comparable numeric ranges, otherwise large-scale features dominate the distance calculation (see Table 6.2.1 and the discussion in sections 6.1 and the chapter summary).",
+   "answer": "No - the book says the opposite: k-NN requires feature scaling because distances are computed on raw feature values, and without scaling a feature with a larger numeric range would dominate the distance measure. K-NN needs feature scaling.",
    "sources": [
-    {
-     "section": "6.2 Naïve Bayes",
-     "page": 31,
-     "type": "table",
-     "label": "Table 6.2.1"
-    },
-    {
-     "section": "Chapter summary (Chapter 6)",
-     "page": 31,
-     "type": "text",
-     "label": ""
-    },
     {
      "section": "6.1 k-Nearest Neighbours",
      "page": 30,
@@ -354,7 +348,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 2.6
+  "seconds": 1.73
  },
  {
   "id": "F1",
@@ -371,7 +365,7 @@
   "label": "Figure 7.1.1",
   "in_book": true,
   "result": {
-   "answer": "The tree follows the path Income above 40k? → yes, then Debt ratio above 0.45? → yes, leading to the leaf ‘Reject’.",
+   "answer": "Following the tree: income above 40k → debt ratio above 0.45 → leaf Reject.",
    "sources": [
     {
      "section": "7.1 Decision Trees",
@@ -383,7 +377,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.23
+  "seconds": 3.29
  },
  {
   "id": "F2",
@@ -419,7 +413,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.2
+  "seconds": 1.29
  },
  {
   "id": "F3",
@@ -450,7 +444,7 @@
   "label": "Figure 3.4.1",
   "in_book": true,
   "result": {
-   "answer": "As model complexity increases, bias falls (decreases) and variance rises (increases) – shown in Figure 3.4.1 where the bias-squared curve drops and the variance curve climbs.",
+   "answer": "As model complexity increases, bias falls (decreases) and variance rises (increases).",
    "sources": [
     {
      "section": "3.4 The Bias–Variance Trade-off",
@@ -468,7 +462,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.4
+  "seconds": 1.81
  },
  {
   "id": "F4",
@@ -485,7 +479,7 @@
   "label": "Figure 7.1.1",
   "in_book": true,
   "result": {
-   "answer": "According to Figure 7.1.1, an applicant with income not above 40k and no guarantor follows the path to the leaf labeled “Reject”, so the applicant is rejected.",
+   "answer": "The applicant is rejected (the leaf reached is “Reject”).",
    "sources": [
     {
      "section": "7.1 Decision Trees",
@@ -497,7 +491,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.85
+  "seconds": 1.65
  },
  {
   "id": "F5",
@@ -519,7 +513,7 @@
   "label": "Figure 5.2.1",
   "in_book": true,
   "result": {
-   "answer": "The final cross-validation score is computed by averaging the five individual scores (score 1 – score 5) produced in the five rounds, as shown in Figure 5.2.1.",
+   "answer": "The final cross-validation score is computed by averaging the five scores obtained from the five folds (i.e., the mean of score 1 through score 5).",
    "sources": [
     {
      "section": "5.2 Cross-Validation",
@@ -537,7 +531,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 0.98
+  "seconds": 1.1
  },
  {
   "id": "C1",
@@ -554,7 +548,7 @@
   ],
   "in_book": true,
   "result": {
-   "answer": "The model predicts a price of 179.5 thousand dollars for a 70 m² house that is 5 years old.\n\nWorking (calculated in Python): pred price: 40 + 2.1 × 70 − 1.5 × 5 = 179.5 thousand dollars.",
+   "answer": "The predicted price is 179.5 thousand dollars.\n\nWorking (calculated in Python): pred: 40 + 2.1 × 70 − 1.5 × 5 = 179.5 thousand dollars.",
    "sources": [
     {
      "section": "3.2 Fitting by Least Squares",
@@ -566,7 +560,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.91
+  "seconds": 1.78
  },
  {
   "id": "C2",
@@ -591,14 +585,8 @@
   ],
   "in_book": true,
   "result": {
-   "answer": "Precision = 95/300 ≈ 0.317 (31.7%). Recall = 95/100 = 0.95 (95%).\n\nWorking (calculated in Python): precision: 95 / 300 = 0.3167; recall: 95 / 100 = 0.95.",
+   "answer": "Precision = 95 / 300 ≈ 0.3167 (≈31.7%). Recall cannot be computed because the total number of fraudulent transactions (the denominator TP + FN) is not given.\n\nWorking (calculated in Python): precision: 95 / 300 = 0.3167.",
    "sources": [
-    {
-     "section": "Exercises (Chapter 5)",
-     "page": 28,
-     "type": "text",
-     "label": ""
-    },
     {
      "section": "5.3 Measuring Classification Performance",
      "page": 26,
@@ -613,9 +601,9 @@
     }
    ]
   },
-  "answer_ok": true,
+  "answer_ok": false,
   "source_ok": true,
-  "seconds": 2.51
+  "seconds": 2.62
  },
  {
   "id": "C3",
@@ -634,7 +622,7 @@
   ],
   "in_book": true,
   "result": {
-   "answer": "The sigmoid at z = 2 is 0.8808.\n\nWorking (calculated in Python): sig2: 1 / (1 + exp(-2)) = 0.8808.",
+   "answer": "The sigmoid function at z = 2 equals 0.8808.\n\nWorking (calculated in Python): sigmoid2: 1 / (1 + exp(-2)) = 0.8808.",
    "sources": [
     {
      "section": "4.1 Logistic Regression",
@@ -646,7 +634,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.84
+  "seconds": 1.55
  },
  {
   "id": "C4",
@@ -674,7 +662,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.63
+  "seconds": 1.42
  },
  {
   "id": "C5",
@@ -702,7 +690,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.28
+  "seconds": 2.99
  },
  {
   "id": "N1",
@@ -728,7 +716,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.15
+  "seconds": 1.04
  },
  {
   "id": "N3",
@@ -741,7 +729,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.45
+  "seconds": 1.05
  },
  {
   "id": "N4",
@@ -754,7 +742,7 @@
   },
   "answer_ok": true,
   "source_ok": true,
-  "seconds": 1.39
+  "seconds": 1.17
  },
  {
   "id": "N5",

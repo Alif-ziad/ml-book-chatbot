@@ -33,7 +33,8 @@ def normalise(expr: str) -> str:
     expr = expr.replace("×", "*").replace("·", "*").replace("÷", "/").replace("−", "-").replace("–", "-")
     expr = expr.replace("^", "**")
     expr = _THOUSANDS.sub(lambda m: m.group(0).replace(",", ""), expr)  # other commas stay and are rejected
-    expr = re.sub(r"(\d)\s*%", r"(\1/100)", expr)
+    # a whole number before % is a percentage (25% -> (25/100)); "5 % 3" (a number after it) stays modulo
+    expr = re.sub(r"(?<![\d.])(\d+(?:\.\d+)?)\s*%(?!\s*[\d.(])", r"(\1/100)", expr)
     return expr.strip()
 
 

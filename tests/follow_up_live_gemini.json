@@ -1,0 +1,50 @@
+{
+ "time": "2026-12-11 00:47",
+ "rows": [
+  {
+   "question": "Does ridge regression set weights to exactly zero?",
+   "first_answer": "No, ridge regression does not set weights exactly to zero.",
+   "follow_up_reply": "Lasso sets weights exactly to zero.",
+   "added": true,
+   "final_answer": "No, ridge regression does not set weights exactly to zero. Lasso sets weights exactly to zero.",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite"
+  },
+  {
+   "question": "Does ridge regression set weights to exactly zero?",
+   "first_answer": "No, ridge regression does not set weights exactly to zero.",
+   "follow_up_reply": "Lasso sets weights exactly to zero.",
+   "added": true,
+   "final_answer": "No, ridge regression does not set weights exactly to zero. Lasso sets weights exactly to zero.",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite"
+  },
+  {
+   "question": "Does ridge regression set weights to exactly zero?",
+   "first_answer": "No, ridge regression does not set weights exactly to zero.",
+   "follow_up_reply": "Lasso sets weights exactly to zero.",
+   "added": true,
+   "final_answer": "No, ridge regression does not set weights exactly to zero. Lasso sets weights exactly to zero.",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite"
+  },
+  {
+   "question": "Does lasso have a direct formula?",
+   "first_answer": "No, lasso has no direct formula.",
+   "follow_up_reply": "Ordinary least squares and ridge have a direct formula available.",
+   "added": true,
+   "final_answer": "No, lasso has no direct formula. Ordinary least squares and ridge have a direct formula available.",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite"
+  },
+  {
+   "question": "Does ordinary least squares handle correlated features well?",
+   "first_answer": "No, ordinary least squares handles correlated features poorly.",
+   "follow_up_reply": "Ridge handles correlated features well.",
+   "added": true,
+   "final_answer": "No, ordinary least squares handles correlated features poorly. Ridge handles correlated features well.",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite"
+  }
+ ]
+}

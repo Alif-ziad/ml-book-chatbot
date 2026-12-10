@@ -10,6 +10,9 @@
 | Groq / Gemini (the chatbot's own model) | Only at run time, to write the answers from the retrieved excerpts. Not used to write the project. |
 | Codex (OpenAI) | An audit of the finished repository (commit `3c53904`, 10 Dec). It produced a checklist of fixes (wrong pages for facts on the second page of a chunk, calculator failures that gave HTTP 500, model replies that were not checked, a citation fallback, a cache that ignored edited figure descriptions, two broken regexes, weak evaluation). |
 | Claude Code, again | Making the fixes on that checklist (10-11 Dec), adding the regression tests in `tests/test_checks.py`, the 16 new test questions, and re-running the evaluation. |
+| Claude Code, second audit (11 Dec) | A re-check of commit `c7d11af` from a fresh clone. It found that a whole number too large for a float gave HTTP 500, and that the docs overstated how often the follow-up call had run. Both fixed in `079d2c0`. |
+| Codex, second audit (11 Dec) | A re-audit of `c7d11af` with an updated checklist: an answer with facts from both pages of a chunk lost its second page, a cache with the wrong vector width was accepted, a malformed placeholder (`{price-usd}`) passed, and the support check accepted a table sentence that gave a property to the wrong method. |
+| Claude Code, after the second audits | Fixing those four, plus whole-number percentages and token counts that missed the repair and follow-up calls; 22 more offline tests; a live check of the follow-up call; a final 41-question run on Gemini. |
 | TODO (Alif): any other tool (ChatGPT, Copilot, ...) or "none" | |
 
 ## Which parts AI wrote, and which I wrote or changed
@@ -45,5 +48,10 @@ This was caught by printing every table and equation (`scripts/show_extraction.p
 - **Two regexes contained a real backspace character instead of `\b`.** A shell command that wrote the file turned `\b` into a control character. One regex could never match. Fixing them changed none of the 304 extracted blocks, so it had no effect on answers, but `tests/test_checks.py` now checks that `app/extract.py` has no control characters.
 - **Wrong page for facts on the second page of a chunk.** Eight chunks run over a page break, and every one was cited by its first page. "What is information gain?" was cited on page 33, but the definition is on page 34. Chunks now record where each page starts.
 - **A reply with no valid citation was given excerpt 1 as its source**, and some malformed replies or failed calculations (`sqrt(-1)`) gave a bare HTTP 500. Replies are now checked with a schema and repaired once or refused.
+
+**Mistakes found by the second audits (11 Dec) and fixed by Claude Code:**
+- **An answer with facts from both pages of a chunk cited only one.** The page rule added in the first fix round picked one page for the whole answer, so a second page that the model had named correctly was dropped. A second page is now kept when a sentence uses words printed only there.
+- **The support check accepted "Ordinary least squares sets weights exactly to zero."** All its words are in Table 3.5.1, but the table says "no" for that cell. The check now looks up the table cells a sentence names.
+- **The follow-up call had never worked live.** Its one live run hit Groq's quota. Called directly on Gemini, it replied only "Lasso", too short to add. Its prompt now asks for a full sentence, and 5 of 5 live calls then worked.
 
 TODO (Alif): if you caught a different mistake yourself while testing (a wrong answer, a wrong page), it is better to describe that one.

@@ -37,7 +37,7 @@ Then:
 
 - `http://127.0.0.1:8000/` is a small web page for asking questions.
 - `http://127.0.0.1:8000/docs` is the Swagger page for `POST /ask`.
-- `GET /health` shows whether the book is loaded, and `GET /stats` shows speed and token use.
+- `GET /health` shows whether the book is loaded, and `GET /stats` shows speed and token use (every model call for a question counts: a corrected reply and the follow-up too).
 
 ```bash
 curl -X POST http://127.0.0.1:8000/ask -H "Content-Type: application/json" \
@@ -48,7 +48,7 @@ The API rebuilds the index when it starts if the index is missing or does not ma
 - the PDF (SHA-256);
 - `data/figure_descriptions.json` (SHA-256), so after editing a description just restart the API (or run `scripts/build_index.py`);
 - the embedding model or the pipeline version (raised whenever extraction or the chunk format changes);
-- or when the saved files are broken or disagree (for example a different number of chunks and vectors).
+- or when the saved files are broken or disagree: a different number of chunks and vectors, a vector shape other than the recorded one, a vector width other than what the embedding model produces, or a value that is not a number.
 
 **Docker:**
 ```bash
@@ -59,7 +59,7 @@ docker run -p 8000:8000 --env-file .env -v "${PWD}/data/Machine_Learning_Essenti
 ```
 
 **Tests:**
-- `python -m pytest -q` runs 86 tests (`tests/test_app.py`, `tests/test_checks.py`) with no API key: the model is replaced by a fake. The first run needs the internet once, to download the 65 MB embedding model.
+- `python -m pytest -q` runs 108 tests (`tests/test_app.py`, `tests/test_checks.py`) with no API key: the model is replaced by a fake. The first run needs the internet once, to download the 65 MB embedding model.
 - `python scripts/evaluate.py --out results_mine` runs the 41 test questions against the real model and writes `tests/results_mine.md`. Add `--via-http http://127.0.0.1:8000` to test a running server, `--only C2,C3 --repeat 5` to repeat questions (every attempt is kept), and `--resume` to continue a run that stopped on a quota error. Results are saved after every question.
 - Saved runs: `tests/results_groq.md` and `tests/results_gemini.md` (10 Dec, the first 25 questions, before the fixes); `tests/results_after_fixes_gemini*.md`, `tests/repeats_after_fixes_gemini*.md` and `tests/final_*_gemini.md` (after the fixes); `tests/results_after_fixes_groq.md` (stopped after one question when Groq's free daily quota ran out). See `TEST_REPORT.md`.
 
@@ -103,7 +103,9 @@ Stacked fractions become `(numerator) / (denominator)`, and small raised text be
 **Chunks.** A chunk never crosses a section heading, so its section is always right.
 - Definitions, worked examples, key ideas and chapter summaries are never cut, even when they run over a page break.
 - A chunk never packs paragraphs from two pages. An ordinary paragraph is cut at a page break when a sentence ends there.
-- When a box or a sentence does run over a page break (8 chunks), the chunk records where the next page's text starts. The cited page is the one whose text shares clearly the most words with the answer (at least twice as many as the other page). Only when no page is a clear winner does the page the model names decide (the model sees a marker `[PDF page 34 starts here]`). In testing, the model's own page choice was often wrong, and the word match was not. So "What is information gain?" cites page 34, where the definition is printed, although its chunk starts on page 33.
+- When a box or a sentence does run over a page break (8 chunks), the chunk records where the next page's text starts. The cited page is the one whose text shares clearly the most words with the answer (at least twice as many as the other page). In testing, the model's own page choice was often wrong, and this word match was not. So "What is information gain?" cites page 34, where the definition is printed, although its chunk starts on page 33.
+  - An answer can use facts from both pages, for example split and entropy (page 33) and "Gini is slightly faster to compute" (page 34). The second page is kept when the model names it too and one sentence of the answer uses words printed only on that page. So that answer cites pages 33 and 34, while "What is information gain?" still cites only page 34.
+  - When no page is a clear winner, the page(s) the model names decide (the model sees a marker `[PDF page 34 starts here]`).
 - Short neighbouring paragraphs in the same section are packed up to about 220 words.
 - Tables and figures printed away from their section ("floats") get the section their number names, so Figure 5.3.1 is in 5.3.
 
@@ -115,9 +117,9 @@ The two result lists are merged with reciprocal rank fusion.
 If the question names "Table 3.5.1" or "Figure 7.1.1", that chunk is always included.
 
 **Maths.** The model is told never to calculate. Instead it returns the arithmetic as an expression, for example `40 + 2.1*70 - 1.5*5`.
-Python evaluates it with a small AST-based calculator that only allows numbers, operators and the one-argument functions exp, log, sqrt and abs.
+Python evaluates it with a small AST-based calculator that only allows numbers, operators and the one-argument functions exp, log, sqrt and abs. `25%` is read as 0.25.
 The answer then shows the working: `40 + 2.1 × 70 − 1.5 × 5 = 179.5`, and money in thousands is also given in dollars ($179,500).
-A calculation that fails (division by zero, sqrt of a negative number, overflow, a result that is not a finite real number) or a `{placeholder}` with no calculation is never filled with a number the model wrote itself: the model is asked once more, and if it fails again the API returns a clear 503.
+A calculation that fails (division by zero, sqrt of a negative number, overflow, a result that is not a finite real number) or a `{placeholder}` with no calculation, or braces left in the answer that are not a valid placeholder (`{price-usd}`), is never filled with a number the model wrote itself: the model is asked once more, and if it fails again the API returns a clear 503.
 
 **Not in the book and false premises.** There are two checks:
 1. If no excerpt is even close to the question (cosine similarity below 0.45), the service answers "I don't know" without calling the model.
@@ -125,8 +127,16 @@ A calculation that fails (division by zero, sqrt of a negative number, overflow,
 
 In the tests, check 1 rarely triggers: most off-topic questions still score above 0.45, so in practice the model's `in_book` decides.
 
-The model is also told to correct a false premise first, and to fill a field `true_instead` with what the book says is true instead. That sentence is added to the answer only if it says something new and most of its words appear in the excerpts the model cited. Example (Gemini, which filled the field itself): "No, ridge regression does not set weights to exactly zero. Lasso sets weights exactly to zero."
-If an answer starts with "No", cites a table and leaves the field empty, the model gets one short follow-up question ("what in these excerpts does have it?"), and the reply goes through the same support check. In the live tests this follow-up ran only once, on Groq, and that extra call hit Groq's free quota, so the answer had no alternative. The follow-up is covered by offline tests with a fake model, not yet by a live run that succeeded.
+The model is also told to correct a false premise first, and to fill a field `true_instead` with what the book says is true instead. That sentence is added to the answer only if:
+- it says something new;
+- most of its words appear in the excerpts the model cited;
+- for a cited table, it keeps each property with the right row and column. Table 3.5.1 has "no" under ordinary least squares for "Sets weights exactly to zero", so "Ordinary least squares sets weights exactly to zero" is dropped although all its words are in the table.
+
+This is a check on words and table cells, not proof that the sentence is true. Example (Gemini, which filled the field itself): "No, ridge regression does not set weights to exactly zero. Lasso sets weights exactly to zero."
+
+If an answer starts with "No", cites a table and leaves the field empty, the model gets one short follow-up question: name what in the excerpts does have the property, in one full sentence. The reply goes through the same checks. Live record:
+- in the tests of 10 December it ran once, on Groq, and that call hit Groq's free quota, so the answer had no alternative;
+- on 11 December it was called directly on Gemini. With the first wording Gemini replied only "Lasso", which is too short to add. After the prompt was changed to ask for a full sentence, 5 of 5 calls gave a sentence such as "Lasso sets weights exactly to zero.", and each was added (`tests/follow_up_live_gemini.json`).
 
 **Checking the model's reply.** Valid JSON is not enough. The reply is checked against a pydantic schema (`in_book` must be a real true/false, `used` a list of excerpt numbers, `calculations` a list of name/expression objects). An answer from the book must cite at least one excerpt that the model was actually given; there is no fallback that cites excerpt 1. A reply that fails a check is sent back once with the reason; a second failure gives a clear 503.
 
@@ -142,7 +152,8 @@ If an answer starts with "No", cites a table and leaves the field empty, the mod
 
 - **Figure answers depend on the written descriptions.** A new book would need new ones. Values read off a plot ("about 0.17") are approximate.
 - **The layout rules are tuned to this book.** They rely on its font sizes, caption style and margins, so another PDF may need new numbers in `app/extract.py`.
-- **Page choice inside a chunk that runs over a page break uses word overlap.** If a fact's words are spread evenly over both pages, both pages can be cited.
+- **Page choice inside a chunk that runs over a page break uses word overlap.** If a fact's words are spread evenly over both pages, both pages can be cited. An answer with facts from both pages cites both only when the model names both pages.
+- **The check on the added "true instead" sentence works on words and table cells.** It catches a property given to the wrong row or column of a cited table, but not every false sentence (for example one that names no row and column together, or one about a text excerpt).
 - **The 0.45 "I don't know" threshold was set by hand and rarely triggers.** Questions close to the book's topics but not covered (for example PPO, XGBoost's missing-value handling, a library default) depend on the model refusing.
 - **Answers vary between runs** even at temperature 0. The test report keeps every attempt of the repeated questions.
 - **Groq's free tier also limits tokens per day** for `openai/gpt-oss-120b`. One question uses about 2,000 to 4,000 tokens, and on 10 Dec a day of test runs used the limit up (Groq then asked for waits of 9 to 19 minutes per question). Gemini's flash-lite tier often answers "service unavailable" at busy times; the API retries twice.

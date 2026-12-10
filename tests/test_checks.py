@@ -24,7 +24,8 @@ needs_book = pytest.mark.skipif(not settings.book_path.exists(), reason="book PD
 # ----------------------------------------------------------------------------- calculator
 @pytest.mark.parametrize("expr, value", [
     ("40 + 2.1*70 - 1.5*5", 179.5), ("1/(1+exp(-2))", 0.880797), ("95/300", 0.316667), ("95/100", 0.95),
-    ("10,000 * 0.01", 100), ("(40 + 2.1*70 - 1.5*5) * 1000", 179500)])
+    ("10,000 * 0.01", 100), ("(40 + 2.1*70 - 1.5*5) * 1000", 179500),
+    ("25%", 0.25), ("25% * 80", 20), ("1.5%", 0.015), ("5 % 3", 2)])
 def test_calculator_good_expressions(expr, value):
     assert calculator.evaluate(expr) == pytest.approx(value, rel=1e-5)
 
@@ -105,6 +106,8 @@ Q = {"question": "Which algorithms are slow to scale to big data?"}
     {"in_book": True, "answer": "It is {r}.", "used": [1], "calculations": [{"name": "r", "expression": "exp(1000)"}]},
     {"in_book": True, "answer": "It is {r}.", "used": [1], "calculations": [{"name": "r", "expression": "1/0"}]},
     {"in_book": True, "answer": "It is {r}.", "used": [1], "calculations": [{"name": "r", "expression": "99999**99"}]},
+    {"in_book": True, "answer": "The result is {price-usd}.", "used": [1], "calculations": []},
+    {"in_book": True, "answer": "It is {r} ({r.usd}).", "used": [1], "calculations": [{"name": "r", "expression": "2"}]},
 ])
 def test_malformed_replies_give_a_controlled_503(api, bad):
     client = api(bad)
@@ -146,6 +149,12 @@ def test_unsupported_true_instead_is_not_added(api):
     reply = dict(GOOD, true_instead="Quantum annealing machines solve this instantly on every dataset.")
     r = api(reply).post("/ask", json=Q)
     assert "Quantum" not in r.json()["answer"]
+
+
+@needs_book
+def test_set_notation_braces_are_not_taken_for_placeholders(api):
+    r = api(dict(GOOD, answer="Labels are {0, 1}; classes {spam, ham} (Table A.1.1).")).post("/ask", json=Q)
+    assert r.status_code == 200 and "{0, 1}" in r.json()["answer"] and "{spam, ham}" in r.json()["answer"]
 
 
 @needs_book
@@ -235,6 +244,30 @@ def test_page_named_by_the_model_is_used_when_it_is_valid():
     # a clear word match beats a wrong page named by the model
     answer = "Information gain is the reduction in impurity achieved by a split: parent impurity minus the size-weighted average of the children."
     assert pick_pages(chunk, answer, 33) == [34]
+    assert pick_pages(chunk, answer, [33, 34]) == [34]  # a one-fact answer stays on one page
+
+
+@needs_book
+def test_an_answer_with_facts_from_both_pages_cites_both(api):
+    """The audit's case: split, impurity and entropy (page 33) plus "Gini is faster" (page 34), with the
+    model naming both pages. The whole-answer word match favours page 33 (about 40 words to 19), but
+    page 34 must not be lost."""
+    from app import main
+
+    chunk = next(c for c in main.state["retriever"].chunks if "Definition 7.1.2" in c.text)
+    parts = dict(chunk.page_parts())
+    answer = (parts[33].split("Entropy.")[0] + "Entropy measures the average uncertainty about the class of an "
+              "example drawn at random from a group. It is measured in bits. Gini is faster than entropy.")
+
+    def fake(user):
+        blocks = re.split(r"\n\n(?=\[\d+\] \()", user)
+        n = next(int(re.match(r"\[(\d+)\]", b).group(1)) for b in blocks[1:] if "Definition 7.1.2" in b)
+        return {"in_book": True, "answer": answer, "used": [{"excerpt": n, "page": 33}, {"excerpt": n, "page": 34}]}
+
+    r = api(fake).post("/ask", json={"question": "Define split, impurity, entropy and Gini index."})
+    assert r.status_code == 200, r.text
+    pages = [s["page"] for s in r.json()["sources"] if s["section"] == chunk.section]
+    assert pages == [33, 34] and all(isinstance(p, int) for p in pages)
 
 
 @needs_book
@@ -286,6 +319,37 @@ def test_changed_figure_description_or_corrupt_cache_rebuilds_the_index(tmp_path
     assert len(Retriever.load_or_build(**kw).chunks) == len(r2.chunks)
 
 
+@needs_book
+def test_cache_with_wrong_vector_columns_or_bad_values_is_rebuilt(tmp_path, monkeypatch):
+    from app.retrieval import Retriever
+
+    monkeypatch.setattr(Retriever, "_embedder", staticmethod(lambda: _FakeEmbedder()))
+    kw = dict(pdf_path=settings.book_path, out_dir=tmp_path / "processed", desc_path=settings.figure_descriptions,
+              figures_dir=tmp_path / "figures")
+    good = Retriever.load_or_build(**kw)
+    n, proc = len(good.chunks), tmp_path / "processed"
+    meta_p = proc / "index_meta.json"
+    meta = json.loads(meta_p.read_text(encoding="utf-8"))
+    assert meta["vector_shape"] == [n, 8]
+
+    not_a_number = np.ones((n, 8), dtype="float32")
+    not_a_number[3, 2] = np.nan
+    for vectors, recorded in [(np.zeros((n, 1), "float32"), [n, 8]),  # right rows, wrong columns (the audit's case)
+                              (np.zeros((n, 1), "float32"), [n, 1]),  # agrees with itself, not with the model
+                              (not_a_number, [n, 8])]:
+        np.save(proc / "vectors.npy", vectors)
+        meta_p.write_text(json.dumps(dict(meta, vector_shape=recorded)), encoding="utf-8")
+        r = Retriever.load_or_build(**kw)
+        assert r.index.d == 8 and np.load(proc / "vectors.npy").shape == (n, 8)
+        assert r.search("What is overfitting?")
+
+    def no_build(*a, **k):
+        raise AssertionError("a valid cache must be reused, not rebuilt")
+
+    monkeypatch.setattr(Retriever, "build", classmethod(no_build))
+    assert len(Retriever.load_or_build(**kw).chunks) == n
+
+
 # ----------------------------------------------------------------------------- evaluator
 def test_evaluator_rejects_wrong_answers_and_mismatched_sources():
     sys.path.insert(0, str(ROOT / "scripts"))
@@ -332,3 +396,64 @@ def test_follow_up_that_the_excerpts_do_not_support_is_dropped(api):
 def test_no_follow_up_for_an_ordinary_answer(api):
     r = api(GOOD).post("/ask", json=Q)
     assert r.status_code == 200 and len(api.calls) == 1
+
+
+@pytest.fixture(scope="module")
+def ridge_table():
+    from app.retrieval import Retriever
+
+    return next(c for c in Retriever.load_or_build().chunks if c.label == "Table 3.5.1")
+
+
+@needs_book
+@pytest.mark.parametrize("sentence, kept", [
+    ("Lasso sets weights exactly to zero.", True),
+    ("The book says lasso sets weights exactly to zero, not ridge regression.", True),
+    ("Unlike ridge, lasso sets weights exactly to zero.", True),
+    ("Ridge rarely sets any weight exactly to zero, whereas lasso does.", True),
+    ("Ordinary least squares has a direct formula; lasso does not.", True),
+    ("Ordinary least squares sets weights exactly to zero.", False),  # the audit's case: that cell says "no"
+    ("Ridge sets weights exactly to zero, not lasso.", False),
+    ("Lasso and ridge set weights exactly to zero.", False),
+    ("Lasso uses a penalty of the sum of squares.", False),
+    ("Ordinary least squares handles correlated features well.", False),
+    ("Lasso does not set weights exactly to zero.", False),
+])
+def test_added_table_sentence_must_keep_each_property_with_the_right_method(ridge_table, sentence, kept):
+    from app import rag
+
+    hit = type("Hit", (), {"chunk": ridge_table})()
+    assert rag._supported(sentence, [hit]) is kept
+
+
+@needs_book
+def test_wrong_table_alternative_is_not_added_to_the_answer(api):
+    first = lambda u: {"in_book": True, "answer": "No, ridge regression does not set weights exactly to zero.",
+                       "true_instead": "Ordinary least squares sets weights exactly to zero.", "calculations": [],
+                       "used": [_table_excerpt(u, "Table 3.5.1")]}
+    r = api(first).post("/ask", json={"question": "Does ridge regression set weights to exactly zero?"})
+    assert r.status_code == 200 and "Ordinary least squares" not in r.json()["answer"]
+
+
+@needs_book
+def test_token_counts_add_up_over_the_repair_and_the_follow_up(api, monkeypatch):
+    from app import rag
+
+    client = api(GOOD)
+    replies = [({"in_book": True, "answer": "x", "used": [999]}, {"input_tokens": 100, "output_tokens": 10}),
+               (lambda u: {"in_book": True, "answer": "No, ridge regression does not set weights exactly to zero.",
+                           "true_instead": "", "calculations": [], "used": [_table_excerpt(u, "Table 3.5.1")]},
+                {"input_tokens": 120, "output_tokens": 20}),
+               ({"true_instead": "Lasso sets weights exactly to zero."}, {"input_tokens": 50, "output_tokens": 5})]
+
+    def fake(system, user):
+        data, usage = replies.pop(0)
+        return (data(user) if callable(data) else data), dict(usage, provider="fake", seconds=0.1)
+
+    seen = {}
+    monkeypatch.setattr(rag, "complete_json", fake)
+    monkeypatch.setattr(rag, "_record_usage", lambda q, u: seen.update(u))
+    r = client.post("/ask", json={"question": "Does ridge regression set weights to exactly zero?"})
+    assert r.status_code == 200 and "Lasso" in r.json()["answer"]
+    assert (seen["input_tokens"], seen["output_tokens"], seen["model_calls"]) == (270, 35, 3)
+    assert seen["attempts"] == 2 and seen["follow_up"] is True

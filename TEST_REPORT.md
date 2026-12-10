@@ -25,16 +25,37 @@
   - **Source:** one returned source has the expected page **and** label on the same entry.
 - **Manual review.** Every answer was also read against its reference answer. These judgments are kept apart from the automatic ones, in `tests/*_manual.json`, and shown in the "Manual" column. TODO (Alif): the manual judgments were made by Claude Code during the fix round; check them yourself.
 - **Repeats.** Questions that failed before were asked 3 to 5 more times. Every attempt is kept, including failures.
-- **Offline tests:** `python -m pytest -q` runs 86 tests with a fake model. They cover:
-  - the pages cited for page-spanning chunks;
-  - calculator failures;
-  - malformed model replies and provider replies;
-  - index rebuilding after a figure description changes;
+- **Offline tests:** `python -m pytest -q` runs 108 tests with a fake model. They cover:
+  - the pages cited for page-spanning chunks, including an answer with facts from both pages;
+  - calculator failures, very large whole numbers and percentages;
+  - malformed model replies and provider replies, including braces that are not a valid placeholder;
+  - the check on the added "true instead" sentence, including a property given to the wrong method of a table;
+  - index rebuilding after a figure description changes, and for broken caches (wrong vector width, values that are not numbers);
+  - token counts over a corrected reply and the follow-up;
   - the evaluator itself.
+
+## Final run (11 December 2026, after the second audits)
+
+Two more audits of commit `c7d11af` (one by Codex, one by Claude Code) found more problems; they and their fixes are listed under "Smaller problems" below. After the fixes, the whole suite was run again over HTTP.
+
+**Gemini `gemini-3.5-flash-lite`, 41 questions:**
+- **Automatic check:** 41 of 41.
+- **By hand:** 41 of 41 correct, every source on the expected page. TODO (Alif): these judgments were made by Claude Code; check them yourself.
+- **One repair:** C9's first reply used `round()`. The calculator refused it, the model was asked once more, and the corrected reply was right (190 / 680 = 27.94%).
+- **No service errors** in this run.
+- **Code:** the commit that adds this section. The wording of the follow-up prompt was changed after the run had started. The follow-up did not run in any of the 37 answers that called the model, so that change could not affect these results.
+- **Files:** `tests/results_final_gemini.md` and `.json`, with the manual judgments in `tests/results_final_gemini_manual.json`.
+
+**Other live checks on the final code:**
+- **Two pages:** "Define split, impurity, entropy and Gini index." cited pages 33 and 34. Its answer uses both pages.
+- **The follow-up call:** see "No without the alternative" below. 5 of 5 live calls added the right sentence (`tests/follow_up_live_gemini.json`).
+- **Docker:** the rebuilt image answered the house-price question correctly ($179,500, with the working), and returned 400 for an empty question.
+
+**Groq was not run again.** Its free daily token quota ran out on 10 December. A full run uses about 41 x 2,000 to 4,000 tokens, which would also use up the quota needed to record the demo.
 
 ## Results after the fixes (10 December 2026, evening)
 
-The fixes come from an audit of commit `3c53904` (see `AI_USAGE.md`). The final code is the commit that adds this report.
+The fixes come from an audit of commit `3c53904` (see `AI_USAGE.md`). These runs used the code of 10 December; the last two rows are commit `c7d11af`. The final run on the code after the second audits is above.
 
 **Gemini `gemini-3.5-flash-lite`:**
 
@@ -141,6 +162,7 @@ Their answers are in `tests/results_groq.*` and `tests/results_gemini.*`. These 
 **Fix:**
 - Each chunk now records where every page's text starts.
 - The cited page is the one whose text shares clearly the most words with the answer. The model's choice only breaks a close call.
+- The second audits found that this rule dropped a second page when an answer used facts from both pages. Now a second page that the model also names is kept when a sentence uses words printed only on that page.
 - In run 2 and all repeats, T1, P1, P2 and P3 cite the right page. Five offline tests check this.
 
 ### 2. "I don't know" for questions the book can answer
@@ -174,6 +196,12 @@ The two detail questions (N6, N7) are still refused, and C9 was correct in all 4
 - **"No" without the alternative.** "Does ridge regression set weights to exactly zero?" was sometimes answered only "No". A "No" answer that cites a table but names nothing that does have the property now gets one short follow-up question to the model. The reply is added only if the cited excerpts support it.
   - **How often it ran:** in 146 live answers after the fixes (Gemini and Groq), the follow-up ran once. Gemini's 10 lasso answers came from the model filling `true_instead` itself.
   - **The one time it ran:** in the second audit (Groq, 10 December, late night), Groq left the field empty, and the follow-up call hit Groq's free quota. The answer was "No, ridge regression does not set weights exactly to zero ..." without lasso. So on Groq this example depends on having quota for the extra call.
+  - **Called directly on Gemini (11 December):** with the first wording, Gemini replied only "Lasso". A bare name is too short to be added, so the answer still had no alternative. The prompt now asks for one full sentence that names the method and states the property. Then 5 of 5 calls worked: "Lasso sets weights exactly to zero." three times, and the right sentences for two other "No" questions on Table 3.5.1 (`tests/follow_up_live_gemini.json`, made with `scripts/check_follow_up.py`).
+- **A wrong table sentence passed the support check.** Found in the second audits: "Ordinary least squares sets weights exactly to zero." has all its words in Table 3.5.1, so the word check accepted it, but the table says "no" for that cell. The check now looks up the cells whose row and column a sentence names, and drops the sentence when they contradict it. None of the 52 sentences about tables in the saved answers is flagged as contradicting its table; 11 tests cover true and false sentences. It is still a check on words and cells, not proof.
+- **Braces that were not a valid placeholder** (`{price-usd}`) were shown in the answer as they were. They now make the reply unusable, so it is corrected once or refused. Set notation such as `{0, 1}` is left alone.
+- **A cache with the wrong vector width was accepted**, and the next search then failed. The cache is now rebuilt when the vector shape differs from the recorded one or from what the embedding model produces, or when a value is not a number.
+- **`25%` was not understood by the calculator.** It is now 0.25.
+- **Token counts in `/stats` missed the corrected reply and the follow-up call.** They now add up over every model call for a question.
 - **A very large whole-number result gave HTTP 500.** Found in the second audit: a calculation such as `99999**99` raised an error outside the calculator's checks. It is now a calculation error, which goes through the same correction and 503 path; two tests cover it.
 - **Calculations the calculator refuses.**
   - **What happened:** the model wrote `round(...)` or a variable name (`ill * 0.95`).
@@ -184,6 +212,6 @@ The two detail questions (N6, N7) are still refused, and C9 was correct in all 4
 ## Limits of this test
 
 - **The questions were written by us** (Claude Code drafted them; the four task examples are from the task). Questions from someone else may be harder.
-- **The final code was fully tested on Gemini flash-lite only.** Groq, the demo model, ran out of free quota during this round.
+- **The final code was fully tested on Gemini flash-lite only.** Groq, the demo model, ran out of free quota on 10 December and was not run again (see above).
 - **Answers vary between runs** even at temperature 0. That is why the repeats are reported with every attempt.
 - **The manual review was done by an AI assistant**, not by a second person.

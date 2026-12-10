@@ -118,6 +118,19 @@ class Retriever:
             "vector_shape": list(vectors.shape)}, indent=1), encoding="utf-8")
         return cls(chunks, vectors, embedder)
 
+    @staticmethod
+    def _cache_agrees(chunks, vectors, meta: dict, embedder) -> bool:
+        """Rows = chunks = the recorded count; the shape is the recorded vector_shape (rows and
+        columns); the column count is what the embedding model produces; every value is finite."""
+        if vectors.ndim != 2 or vectors.shape[1] < 1 or list(vectors.shape) != meta.get("vector_shape"):
+            return False
+        if not (len(chunks) == vectors.shape[0] == meta.get("chunks")) or any(c.id != i for i, c in enumerate(chunks)):
+            return False
+        if not np.isfinite(vectors).all():
+            return False
+        dim = len(next(iter(embedder.query_embed(["dimension check"]))))
+        return vectors.shape[1] == dim
+
     @classmethod
     def load_or_build(cls, pdf_path: Path | None = None, out_dir: Path | None = None,
                       desc_path: Path | None = None, figures_dir: Path | None = None) -> "Retriever":
@@ -133,10 +146,10 @@ class Retriever:
                 expected = cls.expected_meta(pdf_path, desc_path)
                 if all(meta.get(k) == v for k, v in expected.items()):
                     chunks, vectors = load_chunks(chunks_p), np.load(vec_p)
-                    if vectors.ndim == 2 and len(chunks) == vectors.shape[0] == meta.get("chunks") \
-                            and all(c.id == i for i, c in enumerate(chunks)):
-                        return cls(chunks, vectors, cls._embedder())
-                    log.warning("saved index files do not agree with each other; rebuilding")
+                    embedder = cls._embedder()
+                    if cls._cache_agrees(chunks, vectors, meta, embedder):
+                        return cls(chunks, vectors, embedder)
+                    log.warning("saved index files do not agree with each other or with the embedding model; rebuilding")
                 else:
                     log.info("book, figure descriptions, model or pipeline changed; rebuilding the index")
             except Exception as e:  # noqa: BLE001 - a corrupt cache is rebuilt, not fatal

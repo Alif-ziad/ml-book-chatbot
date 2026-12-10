@@ -46,11 +46,22 @@ Reply with JSON only, in this shape:
 {"in_book": true, "answer": "...", "true_instead": "", "calculations": [], "used": [{"excerpt": 1, "page": 12}]}"""
 
 FOLLOW_UP_PROMPT = """You check one answer about the book "Machine Learning Essentials", using ONLY the numbered excerpts.
-The answer to the question is "no". Name what the excerpts say DOES have the property the question asks about,
-for example the other rows of a comparison table that have it. Use only the excerpts; if they name nothing, leave it empty.
-Reply with JSON only: {"true_instead": "<one short sentence, or empty>"}"""
+The answer to the question is "no". Find what the excerpts say DOES have the property the question asks about,
+for example another row or column of a comparison table that has it. Write ONE full sentence that names it AND
+states the property, in the words of the excerpts, for example "A Gaussian mixture model gives soft assignments."
+A bare name is not enough. Use only the excerpts; if they name nothing that has the property, leave it empty.
+Reply with JSON only: {"true_instead": "<one full sentence, or empty>"}"""
 
 PLACEHOLDER = re.compile(r"\{([A-Za-z_][\w ]{0,39})\}")
+# braces left after the placeholders are filled, that look like a (mistyped) name: "{price-usd}".
+# Set notation such as "{0, 1}" or "{spam, ham}" (a digit first, or a comma) is left alone.
+LEFTOVER = re.compile(r"\{\s*[A-Za-z_][^{},\n]{0,40}\}")
+NEGATION = re.compile(r"\b(?:no|not|never|cannot|none|neither|nor|rarely|seldom|hardly)\b|n't\b", re.I)
+NEGATIVE_CELL = re.compile(r"^(?:no|none|never|not\b.*|-|—|–)$", re.I)
+# a contrast that only names the other method: "Unlike ridge, ...", "..., not ridge, ...", "... zero, not ridge."
+_CONTRAST = [re.compile(r"^\s*(?:unlike|rather than|instead of)\s+[^,.;]{1,40},", re.I),
+             re.compile(r",\s*(?:but\s+)?not\s+[^,.;]{1,40},", re.I),
+             re.compile(r"(?:,\s*(?:but\s+)?not|\s+rather than|\s+unlike|\s+instead of)\s+[^,.;]{1,40}?[.!]?\s*$", re.I)]
 CONTENT_WORD = re.compile(r"[a-z][a-z\-]{3,}")
 _COMMON = set("""that this with from have does into they them their than then when what which while where there
 these those about also only more most some such very each other answer book says said question excerpt
@@ -116,25 +127,44 @@ def _content_words(text: str) -> set[str]:
     return {w for w in CONTENT_WORD.findall(text.lower()) if w not in _COMMON}
 
 
-def pick_pages(chunk, evidence_text: str, model_page: int | None = None) -> list[int]:
+def _sentences(text: str) -> list[str]:
+    return [s for s in re.split(r"(?<=[.!?])\s+|\n+", text) if s.strip()]
+
+
+def pick_pages(chunk, evidence_text: str, model_pages=()) -> list[int]:
     """The page(s) of a chunk that the answer's facts come from.
 
-    A chunk on one page: that page. A chunk that runs over a page break: the page whose text shares
-    clearly the most words with the answer (at least twice as many as any other page). If no page is
-    a clear winner, the page the model named, when it is one of the chunk's pages; otherwise every
-    page with the top score. (Tests showed the model's own page choice is often wrong, and the word
-    match is usually clear.)"""
+    A chunk on one page: that page. A chunk that runs over a page break:
+    - the main page is the one whose text shares clearly the most words with the whole answer (at least
+      twice as many as any other page). Tests showed the model's own page choice is often wrong, and
+      this word match is usually clear;
+    - a second page the model also named is kept when one sentence of the answer uses words that are
+      printed only on that page (an answer with facts from both pages cites both);
+    - with no clear winner: the page(s) the model named, if they are the chunk's pages; otherwise
+      every page with the top score."""
     parts = chunk.page_parts()
     pages = [pg for pg, _ in parts]
     if len(parts) == 1:
         return [parts[0][0]]
+    if isinstance(model_pages, int):
+        model_pages = [model_pages]
+    named = sorted({p for p in (model_pages or ()) if p in pages})
+    page_words = {pg: _content_words(t) for pg, t in parts}
     words = _content_words(evidence_text)
-    scores = sorted(((len(words & _content_words(t)), pg) for pg, t in parts), reverse=True)
+    scores = sorted(((len(words & w), pg) for pg, w in page_words.items()), reverse=True)
     (best, best_page), (second, _) = scores[0], scores[1]
     if best > 0 and best >= 2 * second:
-        return [best_page]
-    if model_page in pages:
-        return [model_page]
+        chosen = {best_page}
+        for sentence in _sentences(evidence_text):
+            s = _content_words(sentence)
+            only = {pg: len(s & (w - set().union(*(v for q, v in page_words.items() if q != pg))))
+                    for pg, w in page_words.items()}
+            for pg in named:
+                if only[pg] >= 1 and all(only[pg] > n for q, n in only.items() if q != pg):
+                    chosen.add(pg)
+        return sorted(chosen)
+    if named:
+        return named
     if best == 0:
         return [chunk.page]
     return sorted(pg for sc, pg in scores if sc == best)
@@ -179,6 +209,10 @@ def _calculate(answer: str, calcs: list[Calculation]) -> str:
         return results[name]
 
     answer = PLACEHOLDER.sub(fill, answer)
+    left = LEFTOVER.search(answer)
+    if left:
+        raise BadReply(f"the answer contains {left.group(0)}, which is not a calculation placeholder "
+                       "(names use only letters, digits and underscores; braces are for calculations only)")
     answer = re.sub(r"\s*\[(?:excerpt\s*)?\d+(?:\s*,\s*\d+)*\]", "", answer)            # excerpt numbers like [4]
     answer = re.sub(r"\s*\((?:see\s+)?excerpts?\s+[\d,\sand]+\)", "", answer)            # "(see excerpts 1 and 6)"
     if working:
@@ -195,25 +229,115 @@ def _needs_alternative(reply: Reply, hits: list[Hit]) -> bool:
     return any(1 <= i <= len(hits) and hits[i - 1].chunk.type == "table" for i in ids)
 
 
-def _ask_alternative(prompt: str, answer: str) -> str:
+def _ask_alternative(prompt: str, answer: str) -> tuple[str, dict]:
     """One short extra call; any failure just means nothing is added."""
     try:
-        data, _ = complete_json(FOLLOW_UP_PROMPT, f"{prompt}\n\nAnswer given: {answer}")
+        data, usage = complete_json(FOLLOW_UP_PROMPT, f"{prompt}\n\nAnswer given: {answer}")
         value = data.get("true_instead") if isinstance(data, dict) else None
-        return value.strip() if isinstance(value, str) else ""
+        return (value.strip() if isinstance(value, str) else ""), usage
     except LLMError as e:
         log.info("follow-up for the alternative failed: %s", e)
-        return ""
+        return "", {}
+
+
+def _add_usage(total: dict, usage: dict | None) -> dict:
+    """Token counts add up over every model call for the question (repairs and the follow-up too);
+    the other fields (provider, model) come from the latest call."""
+    usage = dict(usage or {})
+    for k in ("input_tokens", "output_tokens"):
+        a, b = total.get(k), usage.get(k)
+        usage[k] = (a or 0) + (b or 0) if isinstance(a, int) or isinstance(b, int) else None
+    usage["model_calls"] = total.get("model_calls", 0) + 1
+    usage.pop("seconds", None)
+    return usage
+
+
+def _table_cells(chunk) -> list[tuple[str, str, str]]:
+    """(row label, column heading, cell) for every cell of a table chunk's Markdown table."""
+    rows = [[c.strip() for c in line.strip().strip("|").split("|")]
+            for line in chunk.text.splitlines() if line.strip().startswith("|")]
+    rows = [r for r in rows if not all(re.fullmatch(r":?-*:?", c) for c in r)]  # the |---| line
+    if len(rows) < 2:
+        return []
+    head = rows[0]
+    return [(r[0], head[j], r[j]) for r in rows[1:] for j in range(1, min(len(r), len(head)))]
+
+
+def _names(label: str, text: str) -> float:
+    """How fully the text names this row or column label: the share of its content words it uses
+    (0 when that is less than half)."""
+    words = _content_words(label)
+    share = sum(w[:5] in text for w in words) / len(words) if words else 0.0
+    return share if share >= 0.5 else 0.0
+
+
+def _cell_fits(cell: str, text: str, negated: bool) -> bool | None:
+    """True/False: the cell supports/contradicts the sentence; None: the cell cannot decide."""
+    if NEGATIVE_CELL.match(cell):            # "no", "none": only a sentence that says "not" fits
+        return negated
+    if re.fullmatch(r"yes\.?", cell.strip(), re.I):
+        return not negated
+    if negated:                              # "does not scale well" against "slow": not decidable here
+        return None
+    words = [w for w in re.findall(r"[a-z0-9]+", cell.lower()) if w not in {"of", "the", "and", "a", "an", "to", "in", "on"}]
+    if not words:
+        return None
+    return sum(w[:5] in text for w in words) * 2 >= len(words)
+
+
+def _table_agrees(statement: str, tables: list) -> bool | None:
+    """Does a sentence about a table keep each property with the right row and column?
+
+    The cells whose row label and column heading the sentence names are looked up. "Ordinary least
+    squares sets weights exactly to zero" names the cell (Sets weights exactly to zero, Ordinary least
+    squares) = "no" and does not say "not", so it contradicts the table. A cell with words ("sum of
+    absolute values") fits only when the sentence uses those words. Only the most fully named cells
+    count, so "Lasso and ridge set weights exactly to zero" is judged on both its cells and the ridge
+    cell contradicts it. True: those cells fit; False: one of them contradicts the sentence; None: the
+    sentence names no row and column together, or the cells cannot decide. A false-premise opener
+    ("No - the book says the opposite:") and a contrast that only names the other method
+    ("..., not ridge") are left out first; clauses joined by "whereas", "while", "but" or ";" are
+    judged one by one, and "rarely" counts as "not"."""
+    main = re.sub(r"^\s*no\b[^:]{0,40}:\s*|^\s*no[,.;!]\s*", "", statement, flags=re.I)
+    clauses = [c for c in re.split(r"\s*;\s*|,?\s*\b(?:whereas|while|but|although)\b\s*", main) if c.strip()]
+    verdicts = [_clause_agrees(c, tables) for c in clauses]  # "ridge rarely does X, whereas lasso does X"
+    if False in verdicts:
+        return False
+    return True if True in verdicts else None
+
+
+def _clause_agrees(main: str, tables: list) -> bool | None:
+    for pattern in _CONTRAST:
+        main = pattern.sub(" ", main)
+    text, negated = main.lower(), bool(NEGATION.search(main))
+    named = []
+    for t in tables:
+        for r, c, cell in _table_cells(t):
+            fr, fc = _names(r, text), _names(c, text)
+            if fr and fc:
+                named.append((fr + fc, cell))
+    if not named:
+        return None
+    top = max(s for s, _ in named)
+    verdicts = [_cell_fits(cell, text, negated) for s, cell in named if s == top]
+    if False in verdicts:
+        return False
+    return True if True in verdicts else None
 
 
 def _supported(statement: str, hits_used: list[Hit]) -> bool:
-    """Most content words of an added sentence must appear in the excerpts the model cited."""
+    """An added sentence is kept only if most of its content words appear in the excerpts the model
+    cited and, for a cited table, it does not pair a property with the wrong row or column. This is
+    a word-level check, not proof that the sentence is true."""
     words = _content_words(statement)
     if not words:
         return False
     evidence = " ".join(h.chunk.text.lower() for h in hits_used)
     found = sum(1 for w in words if w[:5] in evidence)
-    return found / len(words) >= 0.6
+    if found / len(words) < 0.6:
+        return False
+    tables = [h.chunk for h in hits_used if h.chunk.type == "table"]
+    return _table_agrees(statement, tables) is not False
 
 
 def _build_answer(reply: Reply, hits: list[Hit]) -> dict:
@@ -221,12 +345,14 @@ def _build_answer(reply: Reply, hits: list[Hit]) -> dict:
         return {"answer": IDK, "sources": []}
     answer = plain_text(reply.answer).strip()
 
-    used: list[tuple[int, int | None]] = []
+    named: dict[int, list[int]] = {}  # excerpt number -> pages the model named for it
     for u in reply.used:
         i, pg = (u, None) if isinstance(u, int) else (u.excerpt, u.page)
-        if 1 <= i <= len(hits) and (i, pg) not in used:
-            used.append((i, pg))
-    hits_used = [hits[i - 1] for i in dict.fromkeys(i for i, _ in used)]
+        if 1 <= i <= len(hits):
+            named.setdefault(i, [])
+            if pg is not None and pg not in named[i]:
+                named[i].append(pg)
+    hits_used = [hits[i - 1] for i in named]
 
     extra = plain_text(reply.true_instead).strip()
     if extra:
@@ -240,9 +366,9 @@ def _build_answer(reply: Reply, hits: list[Hit]) -> dict:
 
     sources, seen = [], set()
     evidence_text = answer + " " + extra
-    for i, pg in used:
+    for i, pages in named.items():
         chunk = hits[i - 1].chunk
-        for page in pick_pages(chunk, evidence_text, pg):
+        for page in pick_pages(chunk, evidence_text, pages):
             s = chunk.source(page)
             key = tuple(s.values())
             if key not in seen:
@@ -268,11 +394,12 @@ def answer_question(question: str, retriever: Retriever) -> dict:
             f"{prompt}\n\nYour previous reply could not be used: {problem}. "
             "Reply again with corrected JSON in the required shape.")
         try:
-            data, usage = complete_json(SYSTEM_PROMPT, user)
+            data, call_usage = complete_json(SYSTEM_PROMPT, user)
+            usage = _add_usage(usage, call_usage)
             reply = _check_reply(data, hits)
             if _needs_alternative(reply, hits):
-                reply.true_instead = _ask_alternative(prompt, reply.answer)
-                usage = dict(usage or {}, follow_up=True)
+                reply.true_instead, follow_usage = _ask_alternative(prompt, reply.answer)
+                usage = dict(_add_usage(usage, follow_usage) if follow_usage else usage, follow_up=True)
             result = _build_answer(reply, hits)
             break
         except (BadReply, LLMReplyError) as e:

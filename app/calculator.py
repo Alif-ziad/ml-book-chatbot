@@ -5,12 +5,14 @@ Only numbers, + - * / ** %, brackets and a few one-argument functions are allowe
 "__import__('os')" is rejected instead of executed.
 
 The arithmetic is done in decimal with 50 significant digits (Python's decimal module), and every
-number is used exactly as it is written: 0.1 is 0.1, not the nearest binary fraction. So
-"0.1 + 0.2 - 0.3" is exactly 0 and "1099511627776.5 - 1099511627776" is exactly 0.5, and no
-result is ever changed afterwards. Sums, differences and products of the numbers written are exact
-up to 50 digits; a division, root, power or exp/log that does not come out exactly is rounded at
-the 50th digit (so "1/3*3 - 1" gives -1e-50, not 0). Results are converted to a float only at the
-end, for display.
+number is used exactly as it is written: its digits are taken from the expression text, because
+Python's parser has already rounded each decimal number to the nearest binary float
+("0.10000000000000001" would become 0.1). So "0.1 + 0.2 - 0.3" is exactly 0,
+"1099511627776.0001 - 1099511627776" is exactly 0.0001, and no result is changed afterwards.
+Sums, differences and products of the numbers written are exact up to 50 significant digits; a
+division, root, power or exp/log that does not come out exactly, and a number written with more
+than 50 significant digits, is rounded at the 50th digit (so "1/3*3 - 1" gives -1e-50, not 0).
+The result is converted to a float only at the end, for display.
 
 Numbers are limited to the range of a float (about 1e308), and an exponent to 100, so a very large
 number fails at once with "too large" instead of growing for minutes:
@@ -63,6 +65,9 @@ def evaluate(expr: str) -> float:
         tree = ast.parse(expr, mode="eval")
     except (SyntaxError, ValueError) as e:
         raise CalcError(f"not a valid expression: {expr}") from e
+    for node in ast.walk(tree):              # keep each decimal number's digits as they are written
+        if isinstance(node, ast.Constant) and type(node.value) is float:
+            node.text = ast.get_source_segment(expr, node)
     try:
         with decimal.localcontext(_CONTEXT):
             value = _eval(tree.body)
@@ -82,8 +87,10 @@ def evaluate(expr: str) -> float:
 
 def _eval(node) -> Decimal:
     if isinstance(node, ast.Constant) and type(node.value) in (int, float):   # not True/False
-        # a float literal is read back from its shortest decimal form, so 0.1 stays exactly 0.1
-        value = Decimal(node.value) if type(node.value) is int else Decimal(repr(node.value))
+        if type(node.value) is int:
+            value = Decimal(node.value)      # exact
+        else:                                # the written digits, not the float the parser made of them
+            value = Decimal((getattr(node, "text", None) or repr(node.value)).replace("_", ""))
         if not value.is_finite() or (value and value.adjusted() > _CONTEXT.Emax):
             raise CalcError("a number in the expression is too large")
         return value

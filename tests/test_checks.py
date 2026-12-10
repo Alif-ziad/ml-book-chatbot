@@ -79,6 +79,14 @@ def test_numbers_are_used_as_written_and_no_result_is_changed_afterwards():
     assert calculator.evaluate("1099511627776.5 - 1*1099511627776") == 0.5
     assert calculator.evaluate("0.1 + 0.2 - 0.3") == 0.0       # 0.1 is read as 0.1, so this is exact, not cleaned up
     assert 0 < abs(calculator.evaluate("1/3*3 - 1")) <= 1e-49   # a rounded step keeps its 50-digit rounding
+
+
+@pytest.mark.parametrize("expr", ["(0.10000000000000001 - 0.1)*10**17", "(9007199254740992.1 - 9007199254740992)*10",
+                                  "(1099511627776.0001 - 1099511627776)*10000"])
+def test_the_digits_are_taken_as_written_not_from_the_float_the_parser_made(expr):
+    """Codex's audit of 1eddc8d: Python's parser had already rounded 0.10000000000000001 to the float 0.1,
+    so these gave 0. The digits now come from the expression text."""
+    assert calculator.evaluate(expr) == 1
     assert calculator.fmt(calculator.evaluate("220 - (40 + 2.1*100 - 1.5*20)")) == "0"
     assert calculator.fmt(calculator.evaluate("0.5 - 0.5 + 1e-10")) == "1e-10"
     assert calculator.fmt(calculator.evaluate("1/(1+exp(25)) - 0")) == "1.389e-11"
@@ -201,14 +209,17 @@ def test_a_tiny_result_stays_nonzero_in_the_answer_and_the_working(api):
 
 
 @needs_book
-def test_a_real_small_difference_reaches_the_answer(api):
-    """Codex's API case: the book's update rule with a controlled, correct expression answered 0, not 0.5."""
+@pytest.mark.parametrize("old, gradient, shown", [("1099511627776.5", "1099511627776", "0.5"),        # audit of f30b8f2
+                                                  ("1099511627776.0001", "1099511627776", "0.0001"),  # audit of 1eddc8d
+                                                  ("0.10000000000000001", "0.1", "1e-17")])           # audit of 1eddc8d
+def test_a_real_small_difference_reaches_the_answer(api, old, gradient, shown):
+    """Codex's API cases: the book's update rule with a controlled, correct expression answered 0."""
     reply = {"in_book": True, "answer": "The new weight is {w}.", "used": [1],
-             "calculations": [{"name": "w", "expression": "1099511627776.5 - 1*1099511627776"}]}
-    r = api(reply).post("/ask", json={"question": "Using Equation 2.3.1, with old weight 1099511627776.5, learning "
-                                                  "rate 1 and gradient 1099511627776, what is the new weight?"})
+             "calculations": [{"name": "w", "expression": f"{old} - 1*{gradient}"}]}
+    r = api(reply).post("/ask", json={"question": f"Using Equation 2.3.1, with old weight {old}, learning "
+                                                  f"rate 1 and gradient {gradient}, what is the new weight?"})
     answer = r.json()["answer"]
-    assert r.status_code == 200 and answer.startswith("The new weight is 0.5.") and "= 0.5" in answer
+    assert r.status_code == 200 and answer.startswith(f"The new weight is {shown}.") and f"= {shown}" in answer
 
 
 @needs_book

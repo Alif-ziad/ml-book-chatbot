@@ -14,7 +14,7 @@ POST /ask   {"question": "Which algorithms in the book do not scale well to big 
 
 ## How to run
 
-You need Python 3.11+ and a free key for **Groq** (default model `openai/gpt-oss-120b`) or **Google Gemini** (default model `gemini-3.5-flash-lite`). Both were tested. After the fixes, Gemini completed three runs of all 41 test questions (41, 40 and 40 of 41, on earlier commits). A fourth run, on `619a6f8`, stopped when Gemini's daily quota ran out: 25 of the 25 questions it reached were right. The calculator was changed after that run and was checked offline only. Groq answered the four task examples and the hardest calculation (C9) with commit `75772f7`, until its free daily quota ran out again (see `TEST_REPORT.md`).
+You need Python 3.11+ and a free key for **Groq** (default model `openai/gpt-oss-120b`) or **Google Gemini** (default model `gemini-3.5-flash-lite`). Both were tested. After the fixes, Gemini completed three runs of all 41 test questions (41, 40 and 40 of 41, on earlier commits). A fourth run, on `619a6f8`, stopped when Gemini's daily quota ran out: 25 of the 25 questions it reached were right. The calculator was changed after that run and was checked offline only. Groq answered the four task examples and the hardest calculation (C9) with commit `75772f7`, until its free daily quota ran out again; with the current code it answered A1-A3 right before the quota ran out once more (see `TEST_REPORT.md`).
 
 ```bash
 python -m venv .venv
@@ -69,6 +69,7 @@ docker run -p 8000:8000 --env-file .env -v "${PWD}/data/Machine_Learning_Essenti
   - `tests/after_third_audit_*_gemini.md`: 5 questions and 3 repeats of C9 after the third audit (11 Dec);
   - `tests/follow_up_live_gemini.json`: live calls of the follow-up for "No" answers (`scripts/check_follow_up.py`);
   - `tests/results_submission_check_groq.md` and `tests/results_submission_c9_repeats_groq.md`: the four task examples and C9 on Groq with `75772f7` (11 Dec);
+  - `tests/results_submission_after_literal_fix_groq.md`: A1-A3 right on Groq with `ed1a239`, then Groq's daily quota ran out at A4 (11 Dec);
   - `tests/tiny_result_live_gemini.json`: the sigmoid at z = −25, a result of about 1.389e-11;
   - `tests/results_full_eb633a1_gemini.md`, `tests/results_full_ebb6396_gemini.md` and `tests/results_full_619a6f8_gemini.md`: the full re-runs of 11 Dec (the last stopped at question 26 on Gemini's daily quota);
   - `tests/a4_after_fix_gemini.json` and `tests/repeats_a4_b5_619a6f8_gemini.md`: A4 and B5 asked five times each after the fixes.

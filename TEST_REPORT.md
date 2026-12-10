@@ -53,8 +53,9 @@
 | 11 Dec, 3:35-3:40 | `ebb6396` | Gemini | all 41 questions | 40 of 41 (B5 said "I don't know") |
 | 11 Dec, about 3:42 | `619a6f8` | Gemini | A4 and B5 five times each | 10 of 10 |
 | 11 Dec, 3:44-3:47 | `619a6f8` | Gemini | all 41 questions; Gemini's free daily quota ran out at the 26th | 25 of the 25 answered |
+| 11 Dec, 4:35-4:36 | `ed1a239` | Groq | A1-A4, B5 and C9; Groq's daily token quota ran out at A4 | 3 of the 3 answered (A1-A3) |
 
-`619a6f8` is the code of the last live runs. Its full run stopped at question 26 (C1) on Gemini's daily quota, so C1-C9 and N1-N7 were last asked on `ebb6396`. The only change between the two is the word-form check in "Full re-runs" below, which does not touch calculations or "I don't know". The current code, `ed1a239`, differs from `619a6f8` only in the calculator (see "Codex audit of `f30b8f2`" and "Codex audit of `1eddc8d`"). The calculator was checked offline, not with live calls: no live run has used it yet. All 197 worked calculations in the saved answers show the same numbers with it.
+`619a6f8` is the code of the last live runs. Its full run stopped at question 26 (C1) on Gemini's daily quota, so C1-C9 and N1-N7 were last asked on `ebb6396`. The only change between the two is the word-form check in "Full re-runs" below, which does not touch calculations or "I don't know". The current code, `ed1a239`, differs from `619a6f8` only in the calculator (see "Codex audit of `f30b8f2`" and "Codex audit of `1eddc8d`"). The calculator was checked offline. Its only live answers are A1-A3 on Groq (below); A4, B5 and C9 got Groq's quota message. All 197 worked calculations in the saved answers show the same numbers with it.
 
 ## Codex audit of `1eddc8d` (11 December 2026, about 4:20 AM)
 
@@ -65,7 +66,11 @@ Codex found that the decimal fix was incomplete. Python's parser turns every dec
 **Fix (commit `ed1a239`):** each number's digits are now read from the expression text (`ast.get_source_segment`), not from the float. The whitelist, whole numbers and limits are unchanged. Checks:
 - five new tests (the three expressions, and the two update-rule questions through the API with fixed, correct expressions) fail on `1eddc8d` and pass now; all offline tests: 144 pass, 7 `xfail`;
 - Codex's own reproduction script, run on `ed1a239` in a separate folder (its evidence file was left as it was): every expected value matches, the three update-rule questions answer 0.5, 0.0001 and 1e-17, the 197 saved calculations show the same numbers, and the input, missing-book, cache and retrieval checks (33 of 33) pass;
-- no live model calls were made for this fix.
+- no live model calls were made for the fix itself.
+
+**Live check on Groq, the demo model, with `ed1a239` (4:35 AM):** A1, A2 and A3 were right; then Groq's free daily token quota ran out at A4 (HTTP 503 with a clear message), and B5 and C9 were not asked (`tests/results_submission_after_literal_fix_groq.md`). A2 is right but terse ("No, the loan would be rejected.", without the path through the tree). A3's first reply was corrected once: it used a name (`price*1000`), which the calculator refuses. The model then typed "$179500" in the answer without a comma; the working shows 179,500.
+
+Groq's free tier for this model allows 1,000 requests and 200,000 tokens a day (8,000 a minute). A question uses about 2,300 tokens, or 5,000-6,500 when the reply is corrected or a follow-up runs. The daily tokens seem to come back gradually: after the quota ran out at 3:21, about 10,000 tokens (three questions) were available again at 4:35.
 
 ## Codex audit of `f30b8f2` (11 December 2026, about 4 AM)
 
@@ -347,7 +352,7 @@ The two detail questions (N6, N7) are still refused, and C9 was correct in all 4
 ## Limits of this test
 
 - **The questions were written by us** (Claude Code drafted them; the four task examples are from the task). Questions from someone else may be harder.
-- **The full 41-question runs were on Gemini flash-lite only**: `1c72456`, `eb633a1` and `ebb6396` in full, and `619a6f8` up to question 25, when Gemini's free daily quota ran out. The current code (`ed1a239`) differs from `619a6f8` only in the calculator, which was checked offline; no live run has used it. Groq, the demo model, ran out of free quota on 10 December. With commit `75772f7` it answered the four task examples and C9 three times before its quota ran out again. Groq was not used for the later runs, to keep its quota for the demo.
+- **The full 41-question runs were on Gemini flash-lite only**: `1c72456`, `eb633a1` and `ebb6396` in full, and `619a6f8` up to question 25, when Gemini's free daily quota ran out. The current code (`ed1a239`) differs from `619a6f8` only in the calculator, which was checked offline; live, only A1-A3 on Groq used it before Groq's quota ran out. Groq, the demo model, ran out of free quota on 10 December. With commit `75772f7` it answered the four task examples and C9 three times before its quota ran out again. Groq was then kept for the demo, except for one check of the final code (A1-A3 right, then the quota ran out at A4).
 - **Answers vary between runs** even at temperature 0. That is why the repeats are reported with every attempt.
 - **The manual review was done by an AI assistant**, not by a second person.
 - **Between `1c72456` and `eb633a1` no full run was made**, only small live runs (the reasons are under "Third audit" above). The full re-runs then found the A4 bug described under "Full re-runs".

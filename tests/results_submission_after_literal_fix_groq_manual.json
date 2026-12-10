@@ -1,0 +1,18 @@
+{
+ "A1": {
+  "ok": true,
+  "note": "k-NN and kernel SVM, Table A.1.1 p. 47"
+ },
+ "A2": {
+  "ok": true,
+  "note": "'No, the loan would be rejected.' is right (Figure 7.1.1 p. 33) but does not show the path through the tree"
+ },
+ "A3": {
+  "ok": true,
+  "note": "179.5 thousand dollars with the working, p. 16; the first reply was corrected once (it used a name, price*1000); the model typed '$179500' without a comma in the answer, the working shows 179,500"
+ },
+ "A4": {
+  "ok": false,
+  "note": "not answered: Groq's free daily token quota ran out (HTTP 503 with a clear message, 'try again in about 6 minutes'); the run stopped here, so B5 and C9 were not asked"
+ }
+}

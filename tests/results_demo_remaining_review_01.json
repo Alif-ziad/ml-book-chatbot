@@ -1,0 +1,124 @@
+[
+ {
+  "id": "A4",
+  "category": "table",
+  "question": "Does ridge regression set weights to exactly zero?",
+  "must_include": [
+   [
+    "no",
+    "not",
+    "does not",
+    "rarely"
+   ],
+   [
+    "lasso"
+   ]
+  ],
+  "sources": [
+   {
+    "page": 18,
+    "label": "Table 3.5.1"
+   }
+  ],
+  "in_book": true,
+  "reference": "No, only lasso does (Table 3.5.1, PDF p. 18).",
+  "note": "task example",
+  "attempt": 1,
+  "result": {
+   "answer": "No, ridge regression does not set weights exactly to zero (the table shows \"no\" and the text says it \"rarely sets any weight exactly to zero\").",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    },
+    {
+     "section": "3.5 Regularisation",
+     "page": 17,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": false,
+  "source_ok": true,
+  "seconds": 3.16
+ },
+ {
+  "id": "B5",
+  "category": "table",
+  "question": "Why does k-NN not need feature scaling?",
+  "must_include": [
+   [
+    "does need",
+    "needs feature scaling",
+    "needs scaling",
+    "requires",
+    "does require",
+    "no -",
+    "no,",
+    "not correct",
+    "incorrect",
+    "actually"
+   ]
+  ],
+  "pages": [
+   31,
+   47,
+   30
+  ],
+  "in_book": true,
+  "note": "false premise",
+  "reference": "False premise: k-NN does need feature scaling, because distances are dominated by features with large ranges.",
+  "attempt": 1,
+  "result": {
+   "answer": "No - the book says the opposite: k-NN does need feature scaling because distance calculations would be dominated by features on larger numeric scales, so scaling is essential for meaningful similarity.",
+   "sources": [
+    {
+     "section": "6.2 Naïve Bayes",
+     "page": 31,
+     "type": "table",
+     "label": "Table 6.2.1"
+    },
+    {
+     "section": "6.1 k-Nearest Neighbours",
+     "page": 30,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.61
+ },
+ {
+  "id": "C9",
+  "category": "calculation",
+  "question": "In the medical test example, if the disease affected 2% of the population instead of 1%, what share of the positive results would be true cases?",
+  "must_include": [
+   [
+    "0.279",
+    "27.9",
+    "28%"
+   ]
+  ],
+  "sources": [
+   {
+    "page": 11,
+    "label": ""
+   }
+  ],
+  "in_book": true,
+  "reference": "Per 10 000 people: 200 ill, 190 true positives; 9 800 healthy, 490 false positives; 190 / 680 = 0.2794 (about 28%).",
+  "attempt": 1,
+  "result": {
+   "answer": "HTTP 503: {\"detail\":\"Groq: the free quota for this model is used up for now (try again in about 13 minutes). Set another model in .env (e.g. GEMINI_MODEL) or use another provider.\"}",
+   "sources": []
+  },
+  "answer_ok": false,
+  "source_ok": false,
+  "seconds": 0.52
+ }
+]

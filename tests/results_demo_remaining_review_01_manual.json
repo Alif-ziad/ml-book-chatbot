@@ -1,0 +1,14 @@
+{
+ "A4": {
+  "ok": false,
+  "note": "partly right: 'No, ridge regression does not set weights exactly to zero' with Table 3.5.1 p. 18, but it does not say that lasso does. The follow-up call returned a true sentence quoting p. 18 ('Lasso regression sets weights exactly to zero ... tends to drive many weights to exactly zero'), and the support check dropped it: it only reads the cited excerpts (Table 3.5.1 and the p. 17 text), and the quoted text was in excerpt 3 (p. 18 lasso paragraph), which was shown to the model but not cited; 6 of 11 content words found, below 0.6"
+ },
+ "B5": {
+  "ok": true,
+  "note": "false premise corrected: k-NN does need feature scaling, distances are dominated by larger scales; p. 30"
+ },
+ "C9": {
+  "ok": false,
+  "note": "not answered: Groq's free quota ran out (HTTP 503, 'try again in about 13 minutes'); the run stopped here"
+ }
+}

@@ -537,6 +537,48 @@ def test_follow_up_that_the_excerpts_do_not_support_is_dropped(api):
     assert r.status_code == 200 and "Quantum" not in r.json()["answer"]
 
 
+def _excerpt_with(user, phrase):
+    """The number of the excerpt in the prompt whose text contains the phrase."""
+    starts = [(m.start(), int(m.group(1))) for m in re.finditer(r"^\[(\d+)\] \(", user, re.M)]
+    for (pos, n), (end, _) in zip(starts, starts[1:] + [(len(user), 0)]):
+        if phrase in user[pos:end]:
+            return n
+    raise AssertionError(f"no excerpt contains {phrase!r}")
+
+
+A4_CITED = lambda answer: lambda u: {
+    "in_book": True, "answer": answer, "true_instead": "", "calculations": [],
+    "used": [_table_excerpt(u, "Table 3.5.1"), _excerpt_with(u, "Definition 3.5.1")]}
+A4_ANSWER = ('No, ridge regression does not set weights exactly to zero (the table shows "no" and the text says '
+             'it "rarely sets any weight exactly to zero").')
+
+
+@needs_book
+def test_a_true_sentence_from_an_excerpt_the_answer_did_not_cite_is_added_and_cited(api):
+    """The Groq run of 11 Dec on ed1a239 (tests/results_demo_remaining_review_01): the answer cited Table 3.5.1
+    and the p. 17 text; the follow-up's true sentence quoted the p. 18 lasso paragraph, which the model was
+    shown but did not cite, and it was dropped, so A4 did not name lasso."""
+    follow = {"true_instead": 'Lasso regression sets weights exactly to zero, as the table shows "yes" for that row '
+                              'and the text says it "tends to drive many weights to exactly zero."'}
+    r = api(A4_CITED(A4_ANSWER), follow).post(
+        "/ask", json={"question": "Does ridge regression set weights to exactly zero?"})
+    body = r.json()
+    assert r.status_code == 200 and "Lasso regression sets weights exactly to zero" in body["answer"]
+    pages = [(s["page"], s["type"], s["label"]) for s in body["sources"]]
+    assert (18, "table", "Table 3.5.1") in pages and (17, "text", "") in pages and (18, "text", "") in pages
+
+
+@needs_book
+def test_a_sentence_another_excerpt_seems_to_back_is_dropped_when_a_table_contradicts_it(api):
+    """The lasso paragraph has most of the words, but Table 3.5.1 says ordinary least squares does not."""
+    follow = {"true_instead": "Ordinary least squares tends to drive many weights to exactly zero."}
+    r = api(A4_CITED(A4_ANSWER), follow).post(
+        "/ask", json={"question": "Does ridge regression set weights to exactly zero?"})
+    body = r.json()
+    assert r.status_code == 200 and body["answer"] == A4_ANSWER
+    assert (18, "text", "") not in [(s["page"], s["type"], s["label"]) for s in body["sources"]]
+
+
 @needs_book
 def test_no_follow_up_for_an_ordinary_answer(api):
     r = api(GOOD).post("/ask", json=Q)

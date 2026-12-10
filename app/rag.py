@@ -360,6 +360,28 @@ def _supported(statement: str, hits_used: list[Hit]) -> bool:
     return _table_agrees(statement, tables) is not False
 
 
+def _backing_excerpt(statement: str, hits: list[Hit], cited: dict) -> int | None:
+    """The number of one excerpt the answer did not cite that, together with the cited ones, backs an added
+    sentence; it is then cited too. The live run of 11 Dec (Groq, ed1a239): the answer cited Table 3.5.1 and
+    the p. 17 text, and the true sentence "Lasso regression sets weights exactly to zero ... tends to drive
+    many weights to exactly zero" quoted the p. 18 lasso paragraph, which the model was shown but did not
+    cite, so it was dropped. Only one more excerpt is allowed, and the sentence must not contradict any
+    table the model was shown, cited or not."""
+    tables = [h.chunk for h in hits if h.chunk.type == "table"]
+    if _table_agrees(statement, tables) is False:
+        return None
+    cited_hits = [hits[i - 1] for i in cited]
+    words = _content_words(statement)
+    best, best_found = None, 0
+    for i, h in enumerate(hits, 1):
+        if i in cited or not _supported(statement, cited_hits + [h]):
+            continue
+        found = sum(1 for w in words if w[:5] in h.chunk.text.lower())
+        if found > best_found:
+            best, best_found = i, found
+    return best
+
+
 def _build_answer(reply: Reply, hits: list[Hit]) -> dict:
     if not reply.in_book:
         return {"answer": IDK, "sources": []}
@@ -379,13 +401,18 @@ def _build_answer(reply: Reply, hits: list[Hit]) -> dict:
         words = _content_words(extra)
         # added when it is a full sentence (not a bare name such as "Lasso"), says at least one thing the answer
         # does not (one new word is enough: "Lasso sets weights exactly to zero." after an answer that already
-        # says "rarely sets any weight exactly to zero"; "sets" after "set" is not new), and the cited excerpts back it
+        # says "rarely sets any weight exactly to zero"; "sets" after "set" is not new), and the cited excerpts back it,
+        # or the cited ones plus one more excerpt the model was shown, which is then cited as well
+        backer = None
         if len(words) < 3 or not _new_words(extra, answer):
             log.info("true_instead not added (a bare name, or nothing new): %s", extra)
-        elif _supported(extra, hits_used):
+        elif _supported(extra, hits_used) or (backer := _backing_excerpt(extra, hits, named)):
             answer = answer.rstrip() + " " + extra[0].upper() + extra[1:] + ("" if extra.endswith(".") else ".")
+            if backer:
+                named[backer] = []
+                log.info("true_instead added; excerpt %d, which the answer did not cite, backs it and is cited", backer)
         else:
-            log.info("true_instead dropped: not supported by the cited excerpts: %s", extra)
+            log.info("true_instead dropped: not supported by the excerpts: %s", extra)
 
     answer = _calculate(_strip_excerpt_numbers(answer, len(hits)), reply.calculations)
 

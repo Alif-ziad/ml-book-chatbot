@@ -13,6 +13,7 @@
 | Claude Code, second audit (11 Dec) | A re-check of commit `c7d11af` from a fresh clone. It found that a whole number too large for a float gave HTTP 500, and that the docs overstated how often the follow-up call had run. Both fixed in `079d2c0`. |
 | Codex, second audit (11 Dec) | A re-audit of `c7d11af` with an updated checklist: an answer with facts from both pages of a chunk lost its second page, a cache with the wrong vector width was accepted, a malformed placeholder (`{price-usd}`) passed, and the support check accepted a table sentence that gave a property to the wrong method. |
 | Claude Code, after the second audits | Fixing those four, plus whole-number percentages and token counts that missed the repair and follow-up calls; 22 more offline tests; a live check of the follow-up call; a final 41-question run on Gemini. |
+| Claude Code, third audit (11 Dec) | A re-audit of `1c72456`. It found that nested powers could keep the server busy for minutes, intervals such as `[0, 1]` were deleted from answers, very small results were shown as 0, two problems in the token statistics, and that the table check had been tested on one table only. All fixed except the table check's limits, which are now documented and kept as 7 `xfail` tests; 31 more offline tests; 8 live answers on Gemini. |
 | TODO (Alif): any other tool (ChatGPT, Copilot, ...) or "none" | |
 
 ## Which parts AI wrote, and which I wrote or changed
@@ -53,5 +54,9 @@ This was caught by printing every table and equation (`scripts/show_extraction.p
 - **An answer with facts from both pages of a chunk cited only one.** The page rule added in the first fix round picked one page for the whole answer, so a second page that the model had named correctly was dropped. A second page is now kept when a sentence uses words printed only there.
 - **The support check accepted "Ordinary least squares sets weights exactly to zero."** All its words are in Table 3.5.1, but the table says "no" for that cell. The check now looks up the table cells a sentence names.
 - **The follow-up call had never worked live.** Its one live run hit Groq's quota. Called directly on Gemini, it replied only "Lasso", too short to add. Its prompt now asks for a full sentence, and 5 of 5 live calls then worked.
+
+**Mistakes found by the third audit (11 Dec), in Claude Code's own earlier fixes:**
+- **The overflow fix covered one case, not the cause.** `99999**99` was fixed, but nested powers were still worked out as whole numbers with millions of digits. The calculator now works in floats.
+- **The table check was described as more general than it was tested.** It was built and tested on Table 3.5.1 only. On 24 sentences about seven tables it accepted 6 of the 17 false ones and dropped 1 of the 7 true ones. The README now says so, and the cases are kept as `xfail` tests.
 
 TODO (Alif): if you caught a different mistake yourself while testing (a wrong answer, a wrong page), it is better to describe that one.

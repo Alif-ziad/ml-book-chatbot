@@ -25,14 +25,42 @@
   - **Source:** one returned source has the expected page **and** label on the same entry.
 - **Manual review.** Every answer was also read against its reference answer. These judgments are kept apart from the automatic ones, in `tests/*_manual.json`, and shown in the "Manual" column. TODO (Alif): the manual judgments were made by Claude Code during the fix round; check them yourself.
 - **Repeats.** Questions that failed before were asked 3 to 5 more times. Every attempt is kept, including failures.
-- **Offline tests:** `python -m pytest -q` runs 108 tests with a fake model. They cover:
+- **Offline tests:** `python -m pytest -q` runs 139 tests with a fake model: 132 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
   - the pages cited for page-spanning chunks, including an answer with facts from both pages;
-  - calculator failures, very large whole numbers and percentages;
+  - calculator failures, very large numbers (also nested powers), percentages and very small results;
   - malformed model replies and provider replies, including braces that are not a valid placeholder;
-  - the check on the added "true instead" sentence, including a property given to the wrong method of a table;
+  - excerpt numbers removed from the answer while intervals such as `[0, 1]` stay;
+  - the check on the added "true instead" sentence: 11 sentences on Table 3.5.1, and 24 on seven tables, of which 7 are judged wrongly and kept as `xfail`;
   - index rebuilding after a figure description changes, and for broken caches (wrong vector width, values that are not numbers);
-  - token counts over a corrected reply and the follow-up;
+  - token counts over a corrected reply (also one that was not JSON) and the follow-up, and `/stats` with a cut-off log line;
   - the evaluator itself.
+
+## Third audit (11 December 2026, early morning)
+
+Claude Code audited commit `1c72456` again. It found:
+- a calculation that could keep the server busy for minutes (nested powers);
+- intervals such as `[0, 1]` deleted from answers;
+- very small results shown as 0;
+- two problems in the token statistics;
+- that the table check had only been tested on Table 3.5.1.
+
+The fixes are listed under "Smaller problems" below.
+
+**Was the 41-question run repeated?** No. These fixes do not change any answer in the saved runs:
+- all 115 worked calculations in the saved answers give the same numbers with the new calculator;
+- the new bracket rule removes text only where the old rule did, and also "[excerpts 1, 2]", which no saved answer contains;
+- none of the 237 saved answers shows a removed interval.
+
+**Live check on Gemini after the fixes** (`tests/after_third_audit_gemini.md`, `tests/after_third_audit_c9_repeats_gemini.md`):
+
+| Questions | Automatic check | Correct by hand | Notes |
+|---|---|---|---|
+| A3, C2, C8, C9, B3 | 4 of 5 | 4 of 5 | C9: no usable answer. The first reply had no `in_book` field, and the corrected one used a name (`ill * 0.95`), so the API returned a clear 503. C2 was corrected once. |
+| C9 three more times | 3 of 3 | 2 of 3 | Each was corrected once (`round()`). All three give 27.94%, but one also has a garbled aside written by the model: "(9 100 * 0 or 9 800 * 0.05)". |
+
+**Docker** with the fixed code: the rebuilt image answered the house-price question correctly ($179,500, with the working), returned 400 for an empty question, and `/stats` counted the answer.
+
+C9 is the weakest question. On 11 December all 5 of its answers needed a corrected reply. 3 were fully right, 1 had the right number with a garbled aside, and 1 failed with a 503.
 
 ## Final run (11 December 2026, after the second audits)
 
@@ -43,7 +71,7 @@ Two more audits of commit `c7d11af` (one by Codex, one by Claude Code) found mor
 - **By hand:** 41 of 41 correct, every source on the expected page. TODO (Alif): these judgments were made by Claude Code; check them yourself.
 - **One repair:** C9's first reply used `round()`. The calculator refused it, the model was asked once more, and the corrected reply was right (190 / 680 = 27.94%).
 - **No service errors** in this run.
-- **Code:** the commit that adds this section. The wording of the follow-up prompt was changed after the run had started. The follow-up did not run in any of the 37 answers that called the model, so that change could not affect these results.
+- **Code:** commit `1c72456`. The wording of the follow-up prompt was changed after the run had started. The follow-up did not run in any of the 37 answers that called the model, so that change could not affect these results.
 - **Files:** `tests/results_final_gemini.md` and `.json`, with the manual judgments in `tests/results_final_gemini_manual.json`.
 
 **Other live checks on the final code:**
@@ -194,15 +222,20 @@ The two detail questions (N6, N7) are still refused, and C9 was correct in all 4
 
 - **Boundary of the loan tree.** In run 1, "debt ratio of exactly 0.45" was treated as above 0.45, so the answer was Reject. The prompt now says "above 0.45" means strictly greater. Since then, D3 was right in 4 of 4 attempts.
 - **"No" without the alternative.** "Does ridge regression set weights to exactly zero?" was sometimes answered only "No". A "No" answer that cites a table but names nothing that does have the property now gets one short follow-up question to the model. The reply is added only if the cited excerpts support it.
-  - **How often it ran:** in 146 live answers after the fixes (Gemini and Groq), the follow-up ran once. Gemini's 10 lasso answers came from the model filling `true_instead` itself.
+  - **How often it ran:** in 146 live answers after the first fixes (Gemini and Groq), the follow-up ran once, and in the 37 answers of the final run that called the model it never ran. Gemini's lasso answers came from the model filling `true_instead` itself.
   - **The one time it ran:** in the second audit (Groq, 10 December, late night), Groq left the field empty, and the follow-up call hit Groq's free quota. The answer was "No, ridge regression does not set weights exactly to zero ..." without lasso. So on Groq this example depends on having quota for the extra call.
   - **Called directly on Gemini (11 December):** with the first wording, Gemini replied only "Lasso". A bare name is too short to be added, so the answer still had no alternative. The prompt now asks for one full sentence that names the method and states the property. Then 5 of 5 calls worked: "Lasso sets weights exactly to zero." three times, and the right sentences for two other "No" questions on Table 3.5.1 (`tests/follow_up_live_gemini.json`, made with `scripts/check_follow_up.py`).
-- **A wrong table sentence passed the support check.** Found in the second audits: "Ordinary least squares sets weights exactly to zero." has all its words in Table 3.5.1, so the word check accepted it, but the table says "no" for that cell. The check now looks up the cells whose row and column a sentence names, and drops the sentence when they contradict it. None of the 52 sentences about tables in the saved answers is flagged as contradicting its table; 11 tests cover true and false sentences. It is still a check on words and cells, not proof.
+- **A wrong table sentence passed the support check.** Found in the second audits: "Ordinary least squares sets weights exactly to zero." has all its words in Table 3.5.1, so the word check accepted it, but the table says "no" for that cell. The check now looks up the cells whose row and column a sentence names, and drops the sentence when they contradict it. None of the 52 sentences about tables in the saved answers is flagged as contradicting its table, and all 11 test sentences on Table 3.5.1 are judged right.
+  - **It is not reliable on other tables.** The third audit tried 24 sentences on seven tables. 17 were judged right. 6 false sentences were accepted, for example "Linear regression is slow to scale to big data" (a "yes" cell is only checked for "not"). 1 true sentence was dropped. These 7 are kept as `xfail` tests, and the README lists the reasons. It is a check on words and cells, not proof.
 - **Braces that were not a valid placeholder** (`{price-usd}`) were shown in the answer as they were. They now make the reply unusable, so it is corrected once or refused. Set notation such as `{0, 1}` is left alone.
 - **A cache with the wrong vector width was accepted**, and the next search then failed. The cache is now rebuilt when the vector shape differs from the recorded one or from what the embedding model produces, or when a value is not a number.
 - **`25%` was not understood by the calculator.** It is now 0.25.
 - **Token counts in `/stats` missed the corrected reply and the follow-up call.** They now add up over every model call for a question.
 - **A very large whole-number result gave HTTP 500.** Found in the second audit: a calculation such as `99999**99` raised an error outside the calculator's checks. It is now a calculation error, which goes through the same correction and 503 path; two tests cover it.
+- **Nested powers could keep the server busy for minutes.** Found in the third audit. The fix above covered one case only: `(((10**100)**100)**100)**100` was still worked out as a whole number with 100 million digits, and one more level would need about 4 GB of memory. The calculator now works in floats, so such a number fails at once with "too large".
+- **Intervals were deleted from answers.** The rule that removes excerpt numbers like `[4]` also removed `[0, 1]`, so "outputs values in [0, 1]" became "outputs values in". Brackets are now removed only when every number in them is a real excerpt number. No saved answer had been hit.
+- **Very small results were shown as 0** (`0.00001` became "0"). Numbers below 0.01 now keep four significant digits.
+- **Two problems in the token statistics.** The tokens of a reply that was not JSON were not counted, and `/stats` gave a bare HTTP 500 when the last line of its log was cut off (for example when the server stopped while writing it). Both are fixed and tested.
 - **Calculations the calculator refuses.**
   - **What happened:** the model wrote `round(...)` or a variable name (`ill * 0.95`).
   - **What the API did:** no number was invented. The model was asked once more, and on a second failure the API returned a clear 503.
@@ -215,3 +248,4 @@ The two detail questions (N6, N7) are still refused, and C9 was correct in all 4
 - **The final code was fully tested on Gemini flash-lite only.** Groq, the demo model, ran out of free quota on 10 December and was not run again (see above).
 - **Answers vary between runs** even at temperature 0. That is why the repeats are reported with every attempt.
 - **The manual review was done by an AI assistant**, not by a second person.
+- **After the third audit only 8 answers were asked live** (5 questions and 3 repeats). The reasons the full run was not repeated are under "Third audit" above.

@@ -19,7 +19,10 @@ class LLMError(RuntimeError):
 
 
 class LLMReplyError(LLMError):
-    """The model answered, but not with a usable JSON object (the caller may ask once more)."""
+    """The model answered, but not with a usable JSON object (the caller may ask once more).
+    `usage` holds the token counts of that answer, so they can still be counted."""
+
+    usage: dict = {}
 
 
 class LLMUsage(dict):
@@ -40,7 +43,11 @@ def complete_json(system: str, user: str) -> tuple[dict, LLMUsage]:
         try:
             text, usage = call(system, user)
             usage["seconds"] = round(time.perf_counter() - t, 2)
-            return _parse_json(text), usage
+            try:
+                return _parse_json(text), usage
+            except LLMReplyError as e:
+                e.usage = usage
+                raise
         except _Retry as e:
             last = e
             if attempt < 2:

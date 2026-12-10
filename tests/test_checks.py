@@ -32,6 +32,8 @@ def test_calculator_good_expressions(expr, value):
 
 @pytest.mark.parametrize("bad", ["sqrt(-1)", "log(0)", "1/0", "exp(1000)", "1e309", "(-1)**0.5", "10.0**100 * 1e300",
                                  "99999**99", "(10**100)**100",
+                                 # nested powers: in whole numbers these ran for minutes and needed gigabytes
+                                 "(((10**100)**100)**100)**100", "((((10**100)**100)**100)**100)**100",
                                  "round(1.234,2)", "max(1,2)", "min(1, 2)", "sqrt(4, 2)", "True + 1", "1,2"])
 def test_calculator_failures_are_calc_errors(bad):
     with pytest.raises(calculator.CalcError):
@@ -49,6 +51,19 @@ def test_money_is_formatted_with_commas():
     assert calculator.fmt(179500.0) == "179,500"
     with pytest.raises(calculator.CalcError):
         calculator.fmt(float("inf"))
+
+
+def test_whole_numbers_are_still_shown_whole_with_float_arithmetic():
+    shown = lambda e: calculator.fmt(calculator.evaluate(e))
+    assert (shown("235 - 220"), shown("5 % 3"), shown("(40 + 2.1*70 - 1.5*5) * 1000"), shown("9 * 11")) == \
+        ("15", "2", "179,500", "99")
+
+
+def test_small_results_are_not_shown_as_zero():
+    assert calculator.fmt(0.00001) == "0.00001"
+    assert calculator.fmt(0.0000123456) == "0.00001235"
+    assert calculator.fmt(-0.00002) == "-0.00002"
+    assert (calculator.fmt(0.0095), calculator.fmt(0.316666), calculator.fmt(0.2794)) == ("0.0095", "0.3167", "0.2794")
 
 
 # ----------------------------------------------------------------------------- API with a scripted fake model
@@ -155,6 +170,51 @@ def test_unsupported_true_instead_is_not_added(api):
 def test_set_notation_braces_are_not_taken_for_placeholders(api):
     r = api(dict(GOOD, answer="Labels are {0, 1}; classes {spam, ham} (Table A.1.1).")).post("/ask", json=Q)
     assert r.status_code == 200 and "{0, 1}" in r.json()["answer"] and "{spam, ham}" in r.json()["answer"]
+
+
+@needs_book
+def test_excerpt_numbers_are_removed_but_intervals_stay(api):
+    answer = "The sigmoid squashes any number into the range [0, 1] [1]. Tanh gives [-1, 1] (see excerpts 1 and 2)."
+    r = api(dict(GOOD, answer=answer)).post("/ask", json=Q)
+    assert r.json()["answer"] == "The sigmoid squashes any number into the range [0, 1]. Tanh gives [-1, 1]."
+
+
+def test_stats_skips_a_line_cut_off_in_the_usage_log(tmp_path, monkeypatch):
+    import dataclasses
+
+    from fastapi.testclient import TestClient
+
+    from app import main
+
+    (tmp_path / "usage.jsonl").write_text('{"total_seconds": 2.0, "input_tokens": 5, "output_tokens": 1}\n\n'
+                                          '{"total_seconds": 3.', encoding="utf-8")
+    monkeypatch.setattr(main, "settings", dataclasses.replace(settings, processed_dir=tmp_path))
+    monkeypatch.setattr(main, "load_book", lambda: None)
+    r = TestClient(main.app).get("/stats")
+    assert r.status_code == 200 and r.json()["questions"] == 1 and r.json()["input_tokens"] == 5
+
+
+@needs_book
+def test_tokens_of_a_reply_that_was_not_json_are_counted(api, monkeypatch):
+    from app import rag
+    from app.llm import LLMReplyError
+
+    client = api(GOOD)
+    calls = []
+
+    def fake(system, user):
+        calls.append(user)
+        if len(calls) == 1:
+            e = LLMReplyError("The language model did not return valid JSON.")
+            e.usage = {"input_tokens": 100, "output_tokens": 7, "seconds": 1.0}
+            raise e
+        return GOOD, {"input_tokens": 110, "output_tokens": 20, "seconds": 1.0}
+
+    seen = {}
+    monkeypatch.setattr(rag, "complete_json", fake)
+    monkeypatch.setattr(rag, "_record_usage", lambda q, u: seen.update(u))
+    assert client.post("/ask", json=Q).status_code == 200
+    assert (seen["input_tokens"], seen["output_tokens"], seen["model_calls"], seen["attempts"]) == (210, 27, 2, 2)
 
 
 @needs_book
@@ -457,3 +517,59 @@ def test_token_counts_add_up_over_the_repair_and_the_follow_up(api, monkeypatch)
     assert r.status_code == 200 and "Lasso" in r.json()["answer"]
     assert (seen["input_tokens"], seen["output_tokens"], seen["model_calls"]) == (270, 35, 3)
     assert seen["attempts"] == 2 and seen["follow_up"] is True
+
+
+# The same check on six other tables (third audit, 11 Dec). It is a check on words and table cells, and these
+# cases show its limits: the ones marked xfail are judged wrong today and are listed in README and TEST_REPORT.
+_MISS = "known limit of the word-and-cell check"
+OTHER_TABLES = [
+    ("Table A.1.1", "Naïve Bayes scales to big data.", True),
+    ("Table A.1.1", "Decision trees do not need scaling.", True),
+    pytest.param("Table A.1.1", "Linear regression is slow to scale to big data.", False,
+                 marks=pytest.mark.xfail(strict=True, reason=_MISS + ": a 'yes' cell is only checked for 'not'")),
+    pytest.param("Table A.1.1", "Neural networks are slow to scale to big data.", False,
+                 marks=pytest.mark.xfail(strict=True, reason=_MISS + ": a 'yes' cell is only checked for 'not'")),
+    ("Table A.1.1", "Kernel SVM scales to big data.", False),
+    ("Table A.1.1", "Naïve Bayes needs scaling.", False),
+    ("Table A.1.1", "Gradient boosting has high interpretability.", False),
+    ("Table 6.2.1", "k-NN needs feature scaling, whereas Naïve Bayes does not.", True),
+    ("Table 6.2.1", "Naïve Bayes needs feature scaling.", False),
+    ("Table 6.2.1", "k-NN handles many features well.", False),
+    ("Table 7.2.1", "Gradient boosting trains learners one after another.", True),
+    pytest.param("Table 7.2.1", "Bagging trains learners one after another.", False,
+                 marks=pytest.mark.xfail(strict=True, reason=_MISS + ": 'Bagging' alone does not name "
+                                                                     "the column 'Bagging / random forest'")),
+    ("Table 7.2.1", "Gradient boosting mainly reduces variance.", False),
+    ("Table 7.2.1", "Random forest mainly reduces bias.", False),
+    pytest.param("Table 4.4.1", "Generative models can create new examples.", True,
+                 marks=pytest.mark.xfail(strict=True, reason=_MISS + ": the row 'Examples' is also named, "
+                                                                     "and its cell does not fit")),
+    ("Table 4.4.1", "Discriminative models can create new examples.", False),
+    ("Table 4.4.1", "Discriminative models handle missing feature values naturally.", False),
+    ("Table 8.2.1", "The sigmoid output range is 0 to 1.", True),
+    pytest.param("Table 8.2.1", "The tanh output range is 0 to 1.", False,
+                 marks=pytest.mark.xfail(strict=True, reason=_MISS + ": the cell '-1 to 1' loses its sign")),
+    ("Table 8.2.1", "ReLU output range is -1 to 1.", False),
+    ("Table 2.3.1", "Batch gradient descent is very smooth.", True),
+    pytest.param("Table 2.3.1", "Batch gradient descent is noisy.", False,
+                 marks=pytest.mark.xfail(strict=True, reason=_MISS + ": the column 'Stability' is not named")),
+    ("Table 3.5.1", "Ridge has no direct formula.", False),
+    pytest.param("Table 3.5.1", "OLS sets weights exactly to zero.", False,
+                 marks=pytest.mark.xfail(strict=True, reason=_MISS + ": an abbreviation does not name the row")),
+]
+
+
+@pytest.fixture(scope="module")
+def tables():
+    from app.retrieval import Retriever
+
+    return {c.label: c for c in Retriever.load_or_build().chunks if c.type == "table"}
+
+
+@needs_book
+@pytest.mark.parametrize("label, sentence, true", OTHER_TABLES)
+def test_table_check_on_other_tables(tables, label, sentence, true):
+    from app import rag
+
+    hit = type("Hit", (), {"chunk": tables[label]})()
+    assert rag._supported(sentence, [hit]) is true

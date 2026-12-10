@@ -1,0 +1,190 @@
+[
+ {
+  "id": "A3",
+  "category": "calculation",
+  "question": "House-price model: 70 m², 5 years old. Price?",
+  "must_include": [
+   [
+    "179.5",
+    "179,500",
+    "179 500"
+   ]
+  ],
+  "sources": [
+   {
+    "page": 16,
+    "label": ""
+   }
+  ],
+  "in_book": true,
+  "reference": "$179,500: 40 + 2.1 x 70 - 1.5 x 5 (PDF p. 16).",
+  "note": "task example",
+  "attempt": 1,
+  "result": {
+   "answer": "Using the house-price model with an intercept of 40, a weight of 2.1 on area, and a weight of -1.5 on age, the predicted price for a 70 m2 house aged 5 years is 179.5 thousand dollars ($179,500).\n\nWorking (calculated in Python): price: 40 + 2.1 × 70 − 1.5 × 5 = 179.5 thousand dollars; price usd: (40 + 2.1 × 70 − 1.5 × 5) × 1000 = 179,500 dollars.",
+   "sources": [
+    {
+     "section": "3.2 Fitting by Least Squares",
+     "page": 16,
+     "type": "text",
+     "label": ""
+    },
+    {
+     "section": "Exercises (Chapter 3)",
+     "page": 19,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.68
+ },
+ {
+  "id": "C2",
+  "category": "calculation",
+  "question": "The fraud model's threshold is lowered and it now flags 300 transactions, 95 of them fraudulent. What are its precision and recall?",
+  "must_include": [
+   [
+    "0.316",
+    "0.317",
+    "31.6",
+    "31.7",
+    "32%"
+   ],
+   [
+    "0.95",
+    "95%"
+   ]
+  ],
+  "pages": [
+   26,
+   28
+  ],
+  "in_book": true,
+  "reference": "Precision 95/300 = 0.3167; recall 95/100 = 0.95 (the example has 100 fraudulent transactions).",
+  "attempt": 1,
+  "result": {
+   "answer": "The precision is 31.6667% (95) and the recall is 95% (95), taking the total number of fraudulent transactions (100) from the fraud model example.\n\nWorking (calculated in Python): precision: 95 / 300 = 0.3167 ratio; precision pct: 95 / 300 × 100 = 31.6667 percent; recall: 95 / 100 = 0.95 ratio; recall pct: 95 / 100 × 100 = 95 percent.",
+   "sources": [
+    {
+     "section": "Exercises (Chapter 5)",
+     "page": 28,
+     "type": "text",
+     "label": ""
+    },
+    {
+     "section": "5.3 Measuring Classification Performance",
+     "page": 26,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 6.35
+ },
+ {
+  "id": "C8",
+  "category": "calculation",
+  "question": "What is the value of the sigmoid function at z = -1?",
+  "must_include": [
+   [
+    "0.2689",
+    "0.269",
+    "26.9"
+   ]
+  ],
+  "sources": [
+   {
+    "page": 20,
+    "label": ""
+   },
+   {
+    "page": 21,
+    "label": ""
+   }
+  ],
+  "in_book": true,
+  "reference": "1 / (1 + e^1) = 0.2689.",
+  "attempt": 1,
+  "result": {
+   "answer": "The value of the sigmoid function at z = -1 is 0.2689.\n\nWorking (calculated in Python): sigmoid val: 1 / (1 + exp(1)) = 0.2689.",
+   "sources": [
+    {
+     "section": "4.1 Logistic Regression",
+     "page": 20,
+     "type": "formula",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 5.7
+ },
+ {
+  "id": "C9",
+  "category": "calculation",
+  "question": "In the medical test example, if the disease affected 2% of the population instead of 1%, what share of the positive results would be true cases?",
+  "must_include": [
+   [
+    "0.279",
+    "27.9",
+    "28%"
+   ]
+  ],
+  "sources": [
+   {
+    "page": 11,
+    "label": ""
+   }
+  ],
+  "in_book": true,
+  "reference": "Per 10 000 people: 200 ill, 190 true positives; 9 800 healthy, 490 false positives; 190 / 680 = 0.2794 (about 28%).",
+  "attempt": 1,
+  "result": {
+   "answer": "ERROR: The language model's answer could not be checked (the calculation 'ill_pos' = ill * 0.95 could not be done: names such as 'ill' are not allowed; write the numbers themselves). Please try again.",
+   "sources": []
+  },
+  "answer_ok": false,
+  "source_ok": false,
+  "seconds": 9.3
+ },
+ {
+  "id": "B3",
+  "category": "table",
+  "question": "What is the output range of the tanh activation function?",
+  "must_include": [
+   [
+    "-1 to 1",
+    "−1 to 1",
+    "-1 and 1",
+    "−1 and 1"
+   ]
+  ],
+  "pages": [
+   40,
+   39
+  ],
+  "in_book": true,
+  "reference": "-1 to 1.",
+  "attempt": 1,
+  "result": {
+   "answer": "The tanh activation function has an output range of −1 to 1.",
+   "sources": [
+    {
+     "section": "8.2 Activation Functions",
+     "page": 40,
+     "type": "table",
+     "label": "Table 8.2.1"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 2.36
+ }
+]

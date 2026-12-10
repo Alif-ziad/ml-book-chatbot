@@ -1,0 +1,22 @@
+{
+ "A3": {
+  "ok": true,
+  "note": "179.5 thousand dollars ($179,500) with the working; also cites the chapter 3 exercise on p. 19"
+ },
+ "C2": {
+  "ok": true,
+  "note": "precision 31.6667% and recall 95% are right; the model's own '(95)' after each is clumsy but not wrong; repaired once"
+ },
+ "C8": {
+  "ok": true,
+  "note": "0.2689"
+ },
+ "C9": {
+  "ok": false,
+  "note": "no usable answer: the first reply had no in_book field, the corrected one used a name (ill * 0.95); controlled 503"
+ },
+ "B3": {
+  "ok": true,
+  "note": "-1 to 1, Table 8.2.1"
+ }
+}

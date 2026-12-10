@@ -99,10 +99,17 @@ def health() -> dict:
 def stats() -> dict:
     """Speed and token use of the questions answered so far (bonus: cost and speed tracking)."""
     p = settings.processed_dir / "usage.jsonl"
-    rows = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()] if p.exists() else []
+    rows = []
+    for line in p.read_text(encoding="utf-8").splitlines() if p.exists() else []:
+        try:
+            row = json.loads(line)
+        except ValueError:  # an empty line, or one cut off when the server stopped while writing it
+            continue
+        if isinstance(row, dict):
+            rows.append(row)
     if not rows:
         return {"questions": 0}
-    secs = sorted(r.get("total_seconds", 0) for r in rows)
+    secs = sorted(r.get("total_seconds") or 0 for r in rows)
     return {"questions": len(rows),
             "median_seconds": secs[len(secs) // 2],
             "max_seconds": secs[-1],

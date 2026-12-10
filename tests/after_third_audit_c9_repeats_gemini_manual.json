@@ -1,0 +1,14 @@
+{
+ "C9#1": {
+  "ok": false,
+  "note": "27.9412% is right, but the model wrote a garbled aside '(9 100 * 0 or 9 800 * 0.05)' in the text; repaired once (round())"
+ },
+ "C9#2": {
+  "ok": true,
+  "note": "27.9412%, repaired once (round())"
+ },
+ "C9#3": {
+  "ok": true,
+  "note": "27.9412%, repaired once (round())"
+ }
+}

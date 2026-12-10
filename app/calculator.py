@@ -4,6 +4,10 @@ Only numbers, + - * / ** %, brackets and a few one-argument functions are allowe
 (no names, attributes, other functions or several arguments) can run, so a model output such as
 "__import__('os')" is rejected instead of executed.
 
+All arithmetic is done in floats. A very large number therefore fails at once with "too large",
+instead of growing into a whole number with millions of digits: "(((10**100)**100)**100)**100" in
+whole numbers would keep the server busy for minutes and then need gigabytes of memory.
+
 Every failure (bad syntax, division by zero, sqrt of a negative number, log of zero, overflow,
 a result that is not a finite real number) raises CalcError, so the caller can report it.
 """
@@ -58,20 +62,17 @@ def evaluate(expr: str) -> float:
         raise CalcError(f"not defined for these numbers ({e})") from e
     if isinstance(value, complex) or not isinstance(value, (int, float)):
         raise CalcError("the result is not a real number")
-    try:
-        value = float(value)   # a whole number such as 99999**99 is too large for a float
-    except OverflowError as e:
-        raise CalcError("the number is too large") from e
     if not math.isfinite(value):
         raise CalcError("the result is not a finite number")
-    return value
+    return float(value)
 
 
 def _eval(node):
     if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
-        if not math.isfinite(node.value):
+        value = float(node.value)            # floats only (see the top of this file)
+        if not math.isfinite(value):
             raise CalcError("a number in the expression is too large")
-        return node.value
+        return value
     if isinstance(node, ast.BinOp) and type(node.op) in _BIN:
         left, right = _eval(node.left), _eval(node.right)
         if isinstance(node.op, ast.Pow) and abs(right) > 100:
@@ -97,12 +98,15 @@ def _eval(node):
 
 
 def fmt(x: float) -> str:
-    """179.5 -> '179.5', 0.666666 -> '0.6667', 220.0 -> '220', 179500 -> '179,500'."""
+    """179.5 -> '179.5', 0.666666 -> '0.6667', 220.0 -> '220', 179500 -> '179,500', 0.0000123 -> '0.0000123'.
+
+    Four decimals, or four significant digits for numbers below 0.01, so a small result is never shown as 0."""
     if not math.isfinite(x):
         raise CalcError("the result is not a finite number")
     if abs(x - round(x)) < 1e-9:
         return f"{int(round(x)):,}" if abs(x) >= 10000 else str(int(round(x)))
-    return f"{x:.4f}".rstrip("0").rstrip(".")
+    decimals = min(15, max(4, 3 - math.floor(math.log10(abs(x)))))
+    return f"{x:.{decimals}f}".rstrip("0").rstrip(".")
 
 
 def pretty(expr: str) -> str:

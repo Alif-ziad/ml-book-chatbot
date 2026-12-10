@@ -213,11 +213,20 @@ def _calculate(answer: str, calcs: list[Calculation]) -> str:
     if left:
         raise BadReply(f"the answer contains {left.group(0)}, which is not a calculation placeholder "
                        "(names use only letters, digits and underscores; braces are for calculations only)")
-    answer = re.sub(r"\s*\[(?:excerpt\s*)?\d+(?:\s*,\s*\d+)*\]", "", answer)            # excerpt numbers like [4]
-    answer = re.sub(r"\s*\((?:see\s+)?excerpts?\s+[\d,\sand]+\)", "", answer)            # "(see excerpts 1 and 6)"
     if working:
         answer = answer.rstrip() + "\n\nWorking (calculated in Python): " + "; ".join(working) + "."
     return answer
+
+
+def _strip_excerpt_numbers(answer: str, n_excerpts: int) -> str:
+    """Remove excerpt numbers the model wrote although the prompt says not to: "[4]", "[excerpt 2, 5]",
+    "(see excerpts 1 and 6)". A bracket goes only when every number in it is a real excerpt number
+    (1 to n_excerpts), so an interval such as "[0, 1]" stays in the answer."""
+    def drop(m: re.Match) -> str:
+        return "" if all(1 <= int(x) <= n_excerpts for x in re.findall(r"\d+", m.group(0))) else m.group(0)
+
+    answer = re.sub(r"\s*\[(?:excerpts?\s*)?\d+(?:\s*,\s*\d+)*\]", drop, answer)
+    return re.sub(r"\s*\((?:see\s+)?excerpts?\s+[\d,\sand]+\)", "", answer)
 
 
 def _needs_alternative(reply: Reply, hits: list[Hit]) -> bool:
@@ -237,7 +246,7 @@ def _ask_alternative(prompt: str, answer: str) -> tuple[str, dict]:
         return (value.strip() if isinstance(value, str) else ""), usage
     except LLMError as e:
         log.info("follow-up for the alternative failed: %s", e)
-        return "", {}
+        return "", dict(getattr(e, "usage", None) or {})  # a reply that was not JSON still used tokens
 
 
 def _add_usage(total: dict, usage: dict | None) -> dict:
@@ -362,7 +371,7 @@ def _build_answer(reply: Reply, hits: list[Hit]) -> dict:
         elif len(new_words) >= 2:
             log.info("true_instead dropped: not supported by the cited excerpts: %s", extra)
 
-    answer = _calculate(answer, reply.calculations)
+    answer = _calculate(_strip_excerpt_numbers(answer, len(hits)), reply.calculations)
 
     sources, seen = [], set()
     evidence_text = answer + " " + extra
@@ -403,6 +412,8 @@ def answer_question(question: str, retriever: Retriever) -> dict:
             result = _build_answer(reply, hits)
             break
         except (BadReply, LLMReplyError) as e:
+            if isinstance(e, LLMReplyError):  # the model answered, but not with JSON: its tokens still count
+                usage = _add_usage(usage, e.usage)
             problem = str(e)
             log.warning("unusable model reply (attempt %d): %s", attempt + 1, problem)
     else:

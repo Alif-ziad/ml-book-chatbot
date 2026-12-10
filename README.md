@@ -37,7 +37,7 @@ Then:
 
 - `http://127.0.0.1:8000/` is a small web page for asking questions.
 - `http://127.0.0.1:8000/docs` is the Swagger page for `POST /ask`.
-- `GET /health` shows whether the book is loaded, and `GET /stats` shows speed and token use (every model call for a question counts: a corrected reply and the follow-up too).
+- `GET /health` shows whether the book is loaded, and `GET /stats` shows speed and token use of the questions answered so far (every model reply for a question counts: one that had to be corrected, even one that was not JSON, and the follow-up too).
 
 ```bash
 curl -X POST http://127.0.0.1:8000/ask -H "Content-Type: application/json" \
@@ -59,9 +59,15 @@ docker run -p 8000:8000 --env-file .env -v "${PWD}/data/Machine_Learning_Essenti
 ```
 
 **Tests:**
-- `python -m pytest -q` runs 108 tests (`tests/test_app.py`, `tests/test_checks.py`) with no API key: the model is replaced by a fake. The first run needs the internet once, to download the 65 MB embedding model.
+- `python -m pytest -q` runs 139 tests (`tests/test_app.py`, `tests/test_checks.py`) with no API key: the model is replaced by a fake. 132 pass. The other 7 are marked `xfail`: they record sentences that the table check judges wrongly today (see "What doesn't work well"). The first run needs the internet once, to download the 65 MB embedding model.
 - `python scripts/evaluate.py --out results_mine` runs the 41 test questions against the real model and writes `tests/results_mine.md`. Add `--via-http http://127.0.0.1:8000` to test a running server, `--only C2,C3 --repeat 5` to repeat questions (every attempt is kept), and `--resume` to continue a run that stopped on a quota error. Results are saved after every question.
-- Saved runs: `tests/results_groq.md` and `tests/results_gemini.md` (10 Dec, the first 25 questions, before the fixes); `tests/results_after_fixes_gemini*.md`, `tests/repeats_after_fixes_gemini*.md` and `tests/final_*_gemini.md` (after the fixes); `tests/results_after_fixes_groq.md` (stopped after one question when Groq's free daily quota ran out). See `TEST_REPORT.md`.
+- Saved runs (see `TEST_REPORT.md`):
+  - `tests/results_groq.md` and `tests/results_gemini.md`: 10 Dec, the first 25 questions, before the fixes;
+  - `tests/results_after_fixes_gemini*.md`, `tests/repeats_after_fixes_gemini*.md` and `tests/final_*_gemini.md`: after the first fixes;
+  - `tests/results_after_fixes_groq.md`: stopped after one question when Groq's free daily quota ran out;
+  - `tests/results_final_gemini.md`: all 41 questions after the second audits (11 Dec);
+  - `tests/after_third_audit_*_gemini.md`: 5 questions and 3 repeats of C9 after the third audit (11 Dec);
+  - `tests/follow_up_live_gemini.json`: live calls of the follow-up for "No" answers (`scripts/check_follow_up.py`).
 
 ## Main choices
 
@@ -117,7 +123,7 @@ The two result lists are merged with reciprocal rank fusion.
 If the question names "Table 3.5.1" or "Figure 7.1.1", that chunk is always included.
 
 **Maths.** The model is told never to calculate. Instead it returns the arithmetic as an expression, for example `40 + 2.1*70 - 1.5*5`.
-Python evaluates it with a small AST-based calculator that only allows numbers, operators and the one-argument functions exp, log, sqrt and abs. `25%` is read as 0.25.
+Python evaluates it with a small AST-based calculator that only allows numbers, operators and the one-argument functions exp, log, sqrt and abs. `25%` is read as 0.25. All arithmetic is done in floats, so a huge number such as `(((10**100)**100)**100)**100` fails at once with "too large" (in whole numbers it would keep the server busy for minutes).
 The answer then shows the working: `40 + 2.1 × 70 − 1.5 × 5 = 179.5`, and money in thousands is also given in dollars ($179,500).
 A calculation that fails (division by zero, sqrt of a negative number, overflow, a result that is not a finite real number) or a `{placeholder}` with no calculation, or braces left in the answer that are not a valid placeholder (`{price-usd}`), is never filled with a number the model wrote itself: the model is asked once more, and if it fails again the API returns a clear 503.
 
@@ -130,9 +136,9 @@ In the tests, check 1 rarely triggers: most off-topic questions still score abov
 The model is also told to correct a false premise first, and to fill a field `true_instead` with what the book says is true instead. That sentence is added to the answer only if:
 - it says something new;
 - most of its words appear in the excerpts the model cited;
-- for a cited table, it keeps each property with the right row and column. Table 3.5.1 has "no" under ordinary least squares for "Sets weights exactly to zero", so "Ordinary least squares sets weights exactly to zero" is dropped although all its words are in the table.
+- for a cited table, it does not contradict the cells whose row and column it names. Table 3.5.1 has "no" under ordinary least squares for "Sets weights exactly to zero", so "Ordinary least squares sets weights exactly to zero" is dropped although all its words are in the table.
 
-This is a check on words and table cells, not proof that the sentence is true. Example (Gemini, which filled the field itself): "No, ridge regression does not set weights to exactly zero. Lasso sets weights exactly to zero."
+This is a check on words and table cells, not proof that the sentence is true. It misses some false sentences (see "What doesn't work well"). Example (Gemini, which filled the field itself): "No, ridge regression does not set weights to exactly zero. Lasso sets weights exactly to zero."
 
 If an answer starts with "No", cites a table and leaves the field empty, the model gets one short follow-up question: name what in the excerpts does have the property, in one full sentence. The reply goes through the same checks. Live record:
 - in the tests of 10 December it ran once, on Groq, and that call hit Groq's free quota, so the answer had no alternative;
@@ -153,7 +159,14 @@ If an answer starts with "No", cites a table and leaves the field empty, the mod
 - **Figure answers depend on the written descriptions.** A new book would need new ones. Values read off a plot ("about 0.17") are approximate.
 - **The layout rules are tuned to this book.** They rely on its font sizes, caption style and margins, so another PDF may need new numbers in `app/extract.py`.
 - **Page choice inside a chunk that runs over a page break uses word overlap.** If a fact's words are spread evenly over both pages, both pages can be cited. An answer with facts from both pages cites both only when the model names both pages.
-- **The check on the added "true instead" sentence works on words and table cells.** It catches a property given to the wrong row or column of a cited table, but not every false sentence (for example one that names no row and column together, or one about a text excerpt).
+- **The check on the added "true instead" sentence works on words and table cells.** It was built on Table 3.5.1, where all 11 test sentences are judged right. On 24 sentences about seven tables, it judged 17 right. It accepted 6 false sentences and dropped 1 true one. Examples:
+  - "Linear regression is slow to scale to big data" is accepted: Table A.1.1 says "yes", and a "yes" cell is only checked for the word "not";
+  - "The tanh output range is 0 to 1" is accepted: the cell "−1 to 1" loses its sign when compared;
+  - sentences that do not name the row and the column ("Batch gradient descent is noisy", "OLS sets ...") are not checked against the table at all;
+  - sentences about a text excerpt are only checked for words.
+
+  The 7 cases are kept in `tests/test_checks.py` as `xfail`. In practice this sentence is rarely needed: in the final run Gemini always wrote the right one itself, and the follow-up never ran.
+- **Multi-step calculations sometimes fail.** The model sometimes writes `round()` or a name (`ill * 0.95`) instead of numbers. The calculator refuses both, and the model is asked once more. If the second reply fails too, the answer is a clear 503 instead of an unchecked number. On 11 Dec the hardest question (C9, the medical test with 2% instead of 1%) needed the second reply in all 5 of its answers. Four then had the right number, one of them with a garbled aside written by the model, and one failed with a 503 (see `TEST_REPORT.md`).
 - **The 0.45 "I don't know" threshold was set by hand and rarely triggers.** Questions close to the book's topics but not covered (for example PPO, XGBoost's missing-value handling, a library default) depend on the model refusing.
 - **Answers vary between runs** even at temperature 0. The test report keeps every attempt of the repeated questions.
 - **Groq's free tier also limits tokens per day** for `openai/gpt-oss-120b`. One question uses about 2,000 to 4,000 tokens, and on 10 Dec a day of test runs used the limit up (Groq then asked for waits of 9 to 19 minutes per question). Gemini's flash-lite tier often answers "service unavailable" at busy times; the API retries twice.
@@ -175,6 +188,6 @@ app/
   rag.py          prompt, reply checks (pydantic), one repair attempt, "I don't know", calculations, sources and pages
   main.py         FastAPI: /ask, /health, /stats, web page
 data/figure_descriptions.json   one description per figure
-scripts/        build_index.py, show_extraction.py, evaluate.py
+scripts/        build_index.py, show_extraction.py, evaluate.py, check_follow_up.py
 tests/          test_app.py and test_checks.py (offline), questions.json (41 questions with reference answers), saved results
 ```

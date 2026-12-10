@@ -19,6 +19,8 @@
 | Claude Code, after that audit | Fixed the number display (`75772f7`), ran the four task examples and C9 on Groq, and added a table of which code and model each run used. |
 | Codex, audit of `f30b8f2` (11 Dec) | Found that the cleanup rule from `75772f7` set real small differences to 0: `(1099511627776.5 - 1099511627776)*1000` gave 0, not 500. |
 | Claude Code, after that audit | Made the calculator work in decimal (`51726dc`), so no cleanup rule is needed; new direct and API tests; all saved calculations and 10,000 random expressions compared with the old calculator. |
+| Codex, audit of `1eddc8d` (11 Dec) | Found that the decimal calculator still read numbers from the parser's floats, so `0.10000000000000001` was already 0.1; also three inaccurate sentences about the runs and the calculator in the docs. |
+| Claude Code, after that audit | Read each number's digits from the expression text (`ed1a239`), five new tests, Codex's reproduction script re-run, the docs corrected. |
 | Claude Code, full re-run (11 Dec) | All 41 questions on Gemini with `eb633a1`: 40 of 41. A4 lost its lasso sentence to a rule from an earlier fix; fixed in `ebb6396` with two new offline tests, then A4 five more times and all 41 questions again. |
 | TODO (Alif): any other tool (ChatGPT, Copilot, ...) or "none" | |
 
@@ -70,5 +72,7 @@ This was caught by printing every table and equation (`scripts/show_extraction.p
 **Mistake found by the full re-run of `eb633a1` (11 Dec):** a rule Claude Code added in the second fix round dropped a right sentence. To keep a bare "Lasso" out of answers, the added sentence had to bring two words that the answer did not have. In A4 (a task example) the answer already said "rarely sets any weight exactly to zero", so "Lasso sets weights exactly to zero." brought only one ("lasso") and was dropped without a log line. The answer said ridge does not set weights to zero but never named lasso. Fixed in `ebb6396`: a full sentence (three or more content words) with one new word is enough, and a skipped sentence is logged.
 
 **Mistake found by Codex's audit of `f30b8f2`:** Claude Code's fix in `75772f7` hid float noise by setting any sum or difference below a millionth of a millionth of its numbers to 0. That also erased real differences, such as 1099511627776.5 − 1099511627776 = 0.5, before later steps used them. It treated the symptom: the noise came from reading 0.1 as a binary fraction. Fixed in `51726dc` by calculating in decimal, which removes the noise at its source.
+
+**Mistake found by Codex's audit of `1eddc8d`:** the decimal fix itself was incomplete. Claude Code read each number back from the float that Python's parser had already made of it, so digits beyond a float's precision were lost before the decimal arithmetic started, while the docs said every number was used exactly as written. Also, README called the interrupted fourth run a full run on the submitted code. Fixed in `ed1a239` and the docs.
 
 TODO (Alif): if you caught a different mistake yourself while testing (a wrong answer, a wrong page), it is better to describe that one.

@@ -25,9 +25,9 @@
   - **Source:** one returned source has the expected page **and** label on the same entry.
 - **Manual review.** Every answer was also read against its reference answer. These judgments are kept apart from the automatic ones, in `tests/*_manual.json`, and shown in the "Manual" column. TODO (Alif): the manual judgments were made by Claude Code during the fix round; check them yourself.
 - **Repeats.** Questions that failed before were asked 3 to 5 more times. Every attempt is kept, including failures.
-- **Offline tests:** `python -m pytest -q` runs 146 tests with a fake model: 139 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
+- **Offline tests:** `python -m pytest -q` runs 151 tests with a fake model: 144 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
   - the pages cited for page-spanning chunks, including an answer with facts from both pages;
-  - calculator failures, very large numbers (also nested powers), percentages, very small results (never shown as 0) and small real differences (never set to 0);
+  - calculator failures, very large numbers (also nested powers), percentages, very small results (never shown as 0), small real differences (never set to 0) and numbers with more digits than a float holds;
   - malformed model replies and provider replies, including braces that are not a valid placeholder;
   - excerpt numbers removed from the answer while intervals such as `[0, 1]` stay;
   - the check on the added "true instead" sentence: 11 sentences on Table 3.5.1, and 24 on seven tables, of which 7 are judged wrongly and kept as `xfail`; a full sentence that adds only one new word is kept, a bare name is not;
@@ -54,7 +54,18 @@
 | 11 Dec, about 3:42 | `619a6f8` | Gemini | A4 and B5 five times each | 10 of 10 |
 | 11 Dec, 3:44-3:47 | `619a6f8` | Gemini | all 41 questions; Gemini's free daily quota ran out at the 26th | 25 of the 25 answered |
 
-`619a6f8` is the code of the last live runs. Its full run stopped at question 26 (C1) on Gemini's daily quota, so C1-C9 and N1-N7 were last asked on `ebb6396`. The only change between the two is the word-form check in "Full re-runs" below, which does not touch calculations or "I don't know". The submitted code, `51726dc`, changes only the calculator (see "Codex audit of `f30b8f2`"). It was checked offline, not with live calls, and all 197 worked calculations in the saved answers show the same numbers with it.
+`619a6f8` is the code of the last live runs. Its full run stopped at question 26 (C1) on Gemini's daily quota, so C1-C9 and N1-N7 were last asked on `ebb6396`. The only change between the two is the word-form check in "Full re-runs" below, which does not touch calculations or "I don't know". The current code, `ed1a239`, differs from `619a6f8` only in the calculator (see "Codex audit of `f30b8f2`" and "Codex audit of `1eddc8d`"). The calculator was checked offline, not with live calls: no live run has used it yet. All 197 worked calculations in the saved answers show the same numbers with it.
+
+## Codex audit of `1eddc8d` (11 December 2026, about 4:20 AM)
+
+Codex found that the decimal fix was incomplete. Python's parser turns every decimal number into a binary float before the calculator sees it, and the calculator then read the number back from that float. So the digits the model wrote could already be lost: `0.10000000000000001` had become 0.1, and `1099511627776.0001` had become 1099511627776.0.
+- `(0.10000000000000001 - 0.1)*10**17`, `(9007199254740992.1 - 9007199254740992)*10` and `(1099511627776.0001 - 1099511627776)*10000` gave 0 instead of 1;
+- the update rule (Equation 2.3.1) with old weight 1099511627776.0001 and gradient 1099511627776 answered 0 instead of 0.0001, and with 0.10000000000000001 and 0.1 it answered 0 instead of 1e-17.
+
+**Fix (commit `ed1a239`):** each number's digits are now read from the expression text (`ast.get_source_segment`), not from the float. The whitelist, whole numbers and limits are unchanged. Checks:
+- five new tests (the three expressions, and the two update-rule questions through the API with fixed, correct expressions) fail on `1eddc8d` and pass now; all offline tests: 144 pass, 7 `xfail`;
+- Codex's own reproduction script, run on `ed1a239` in a separate folder (its evidence file was left as it was): every expected value matches, the three update-rule questions answer 0.5, 0.0001 and 1e-17, the 197 saved calculations show the same numbers, and the input, missing-book, cache and retrieval checks (33 of 33) pass;
+- no live model calls were made for this fix.
 
 ## Codex audit of `f30b8f2` (11 December 2026, about 4 AM)
 
@@ -63,7 +74,7 @@ Codex found that the fix in `75772f7` went too far. To hide float noise (`0.1 + 
 - `((2**20 + 2**(-20)) - 2**20)*2**20` gave 0 instead of 1;
 - the book's update rule (Equation 2.3.1) with old weight 1099511627776.5, learning rate 1 and gradient 1099511627776 answered 0 instead of 0.5.
 
-**Fix (commit `51726dc`):** the rule is removed. The noise came from reading 0.1 as the nearest binary fraction, so the calculator now works in decimal (Python's `decimal` module, 50 significant digits) and reads every number as it is written. `0.1 + 0.2 - 0.3` is then exactly 0 without any cleanup, the three examples give 500, 1 and 0.5, and no result is changed after it is calculated. What is left: a division, root, power or exp/log that does not come out exactly is rounded at the 50th digit, so `1/3*3 - 1` gives -1e-50, not 0. Floats are used only to show the result.
+**Fix (commit `51726dc`):** the rule is removed. The noise came from reading 0.1 as the nearest binary fraction, so the calculator now works in decimal (Python's `decimal` module, 50 significant digits) and was meant to read every number as it is written (it did not fully; see "Codex audit of `1eddc8d`"). `0.1 + 0.2 - 0.3` is then exactly 0 without any cleanup, the three examples give 500, 1 and 0.5, and no result is changed after it is calculated. What is left: a division, root, power or exp/log that does not come out exactly is rounded at the 50th digit, so `1/3*3 - 1` gives -1e-50, not 0. Floats are used only to show the result.
 
 Checks:
 - two new tests (the three expressions directly, and the update-rule question through the API with a fixed, correct expression) fail on `f30b8f2` and pass now; all offline tests: 139 pass, 7 `xfail`;
@@ -323,7 +334,7 @@ The two detail questions (N6, N7) are still refused, and C9 was correct in all 4
 - **`25%` was not understood by the calculator.** It is now 0.25.
 - **Token counts in `/stats` missed the corrected reply and the follow-up call.** They now add up over every model call for a question.
 - **A very large whole-number result gave HTTP 500.** Found in the second audit: a calculation such as `99999**99` raised an error outside the calculator's checks. It is now a calculation error, which goes through the same correction and 503 path; two tests cover it.
-- **Nested powers could keep the server busy for minutes.** Found in the third audit. The fix above covered one case only: `(((10**100)**100)**100)**100` was still worked out as a whole number with 100 million digits, and one more level would need about 4 GB of memory. The calculator now works in floats, so such a number fails at once with "too large".
+- **Nested powers could keep the server busy for minutes.** Found in the third audit. The fix above covered one case only: `(((10**100)**100)**100)**100` was still worked out as a whole number with 100 million digits, and one more level would need about 4 GB of memory. The calculator then worked in floats, so such a number failed at once with "too large". It now works in decimal (see "Codex audit of `f30b8f2`") and keeps the same limits: numbers within a float's range and exponents up to 100.
 - **Intervals were deleted from answers.** The rule that removes excerpt numbers like `[4]` also removed `[0, 1]`, so "outputs values in [0, 1]" became "outputs values in". Brackets are now removed only when every number in them is a real excerpt number. No saved answer had been hit.
 - **Very small results were shown as 0** (`0.00001` became "0"). Numbers below 0.01 now keep four significant digits.
 - **Two problems in the token statistics.** The tokens of a reply that was not JSON were not counted, and `/stats` gave a bare HTTP 500 when the last line of its log was cut off (for example when the server stopped while writing it). Both are fixed and tested.
@@ -336,7 +347,7 @@ The two detail questions (N6, N7) are still refused, and C9 was correct in all 4
 ## Limits of this test
 
 - **The questions were written by us** (Claude Code drafted them; the four task examples are from the task). Questions from someone else may be harder.
-- **The full 41-question runs were on Gemini flash-lite only**: `1c72456`, `eb633a1` and `ebb6396` in full, and `619a6f8` up to question 25, when Gemini's free daily quota ran out. The submitted code (`51726dc`) differs from `619a6f8` only in the calculator, which was checked offline. Groq, the demo model, ran out of free quota on 10 December. With commit `75772f7` it answered the four task examples and C9 three times before its quota ran out again. Groq was not used for the later runs, to keep its quota for the demo.
+- **The full 41-question runs were on Gemini flash-lite only**: `1c72456`, `eb633a1` and `ebb6396` in full, and `619a6f8` up to question 25, when Gemini's free daily quota ran out. The current code (`ed1a239`) differs from `619a6f8` only in the calculator, which was checked offline; no live run has used it. Groq, the demo model, ran out of free quota on 10 December. With commit `75772f7` it answered the four task examples and C9 three times before its quota ran out again. Groq was not used for the later runs, to keep its quota for the demo.
 - **Answers vary between runs** even at temperature 0. That is why the repeats are reported with every attempt.
 - **The manual review was done by an AI assistant**, not by a second person.
 - **Between `1c72456` and `eb633a1` no full run was made**, only small live runs (the reasons are under "Third audit" above). The full re-runs then found the A4 bug described under "Full re-runs".

@@ -64,6 +64,19 @@ def test_small_results_are_not_shown_as_zero():
     assert calculator.fmt(0.0000123456) == "0.00001235"
     assert calculator.fmt(-0.00002) == "-0.00002"
     assert (calculator.fmt(0.0095), calculator.fmt(0.316666), calculator.fmt(0.2794)) == ("0.0095", "0.3167", "0.2794")
+    # below 0.000001: scientific notation, never 0 (the fourth Codex audit: 1e-10 and the sigmoid at -25 showed 0)
+    assert (calculator.fmt(1e-10), calculator.fmt(-1e-10), calculator.fmt(1e-300)) == ("1e-10", "-1e-10", "1e-300")
+    assert calculator.fmt(calculator.evaluate("1/(1+exp(25))")) == "1.389e-11"
+    assert calculator.fmt(calculator.evaluate("1.0000001 - 1")) == "1e-7"
+
+
+def test_only_an_exact_zero_or_rounding_noise_is_shown_as_zero():
+    assert (calculator.fmt(0.0), calculator.fmt(-0.0)) == ("0", "0")
+    # floats leave noise when nearly equal numbers are subtracted; that noise is not a result
+    assert calculator.evaluate("0.1 + 0.2 - 0.3") == 0.0
+    assert calculator.fmt(calculator.evaluate("220 - (40 + 2.1*100 - 1.5*20)")) == "0"
+    assert calculator.fmt(calculator.evaluate("0.5 - 0.5 + 1e-10")) == "1e-10"
+    assert calculator.fmt(calculator.evaluate("1/(1+exp(25)) - 0")) == "1.389e-11"
 
 
 # ----------------------------------------------------------------------------- API with a scripted fake model
@@ -170,6 +183,16 @@ def test_unsupported_true_instead_is_not_added(api):
 def test_set_notation_braces_are_not_taken_for_placeholders(api):
     r = api(dict(GOOD, answer="Labels are {0, 1}; classes {spam, ham} (Table A.1.1).")).post("/ask", json=Q)
     assert r.status_code == 200 and "{0, 1}" in r.json()["answer"] and "{spam, ham}" in r.json()["answer"]
+
+
+@needs_book
+def test_a_tiny_result_stays_nonzero_in_the_answer_and_the_working(api):
+    reply = {"in_book": True, "answer": "The sigmoid at z = -25 is {value}.", "used": [1],
+             "calculations": [{"name": "value", "expression": "1 / (1 + exp(25))"}]}
+    r = api(reply).post("/ask", json={"question": "What is the value of the sigmoid function at z = -25?"})
+    answer = r.json()["answer"]
+    assert r.status_code == 200 and answer.startswith("The sigmoid at z = -25 is 1.389e-11.")
+    assert "= 1.389e-11" in answer and " is 0." not in answer and "= 0." not in answer
 
 
 @needs_book

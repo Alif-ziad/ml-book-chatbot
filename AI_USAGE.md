@@ -22,28 +22,31 @@
 | Codex, audit of `1eddc8d` (11 Dec) | Found that the decimal calculator still read numbers from the parser's floats, so `0.10000000000000001` was already 0.1; also three inaccurate sentences about the runs and the calculator in the docs. |
 | Claude Code, after that audit | Read each number's digits from the expression text (`ed1a239`), five new tests, Codex's reproduction script re-run, the docs corrected. |
 | Claude Code, full re-run (11 Dec) | All 41 questions on Gemini with `eb633a1`: 40 of 41. A4 lost its lasso sentence to a rule from an earlier fix; fixed in `ebb6396` with two new offline tests, then A4 five more times and all 41 questions again. |
+| Claude Code, wording pass (11 Dec) | Edited `README.md`, `ARCHITECTURE.md`, `TEST_REPORT.md` and this file for plainer wording, following Wikipedia's "Signs of AI writing" list: bold labels removed, label lines turned into headings, some list items rewritten as sentences. No facts, numbers, results or TODO notes were changed. |
 | TODO (Alif): any other tool (ChatGPT, Copilot, ...) or "none" | |
 
 ## Which parts AI wrote, and which I wrote or changed
 
-**Written by AI (Claude Code), then run and checked by me:**
+### Written by AI (Claude Code), then run and checked by me
+
 - `app/` (extract, chunks, retrieval, llm, calculator, rag, main), `scripts/` and `tests/`.
 - `data/figure_descriptions.json`: Claude looked at each figure image rendered from the PDF, described it, and compared the description with the PDF page. TODO (Alif): say whether you also checked each description against the PDF yourself; if you did not, leave this line as it is.
-- The first drafts of `README.md`, `ARCHITECTURE.md` and `TEST_REPORT.md`.
+- The first drafts of `README.md`, `ARCHITECTURE.md`, `TEST_REPORT.md` and this file.
 
-**Written or changed by me:**
+### Written or changed by me
+
 - TODO (Alif): for example, rewrote README and TEST_REPORT in my own words; chose the test questions in category X; changed Y in the prompt; decided Z.
 - TODO (Alif): the decisions you made, for example Groq or Gemini, keeping the book PDF out of the public repo, which bonus parts to include.
 
 ## One AI idea I rejected
 
 TODO (Alif): pick the one that is true for you, or write your own. Two that really happened in this build:
-- **sentence-transformers (PyTorch) for embeddings.** The first plan used sentence-transformers. On my machine it failed with an import error against the installed `transformers` package, and it pulls in PyTorch, which is a very large install for a 48-page book. It was replaced by fastembed, which runs the same kind of model (bge-small) on ONNX without PyTorch.
-- **PyMuPDF's built-in `find_tables()`.** The book's tables have only horizontal lines and no cell borders, so this method has nothing to detect cells with. The tables are rebuilt from the positions of the words instead.
+- sentence-transformers (PyTorch) for embeddings. The first plan used sentence-transformers. On my machine it failed with an import error against the installed `transformers` package, and it pulls in PyTorch, which is a very large install for a 48-page book. It was replaced by fastembed, which runs the same kind of model (bge-small) on ONNX without PyTorch.
+- PyMuPDF's built-in `find_tables()`. The book's tables have only horizontal lines and no cell borders, so this method has nothing to detect cells with. The tables are rebuilt from the positions of the words instead.
 
 ## One AI mistake I caught
 
-**The first table extractor lost two tables and the sigmoid formula.** The AI's first version stopped reading a table at the first line in normal body-size font. Two tables are printed in body-size font: Table 1.2.1 (the toy housing data) and Table 5.3.1 (the confusion matrix). Both came out empty. The same rule let Table 5.3.2 swallow the heading of the "Worked Example" box below it. In the same run, the sigmoid equation (4.1.1) came out as just `sigmoid(z) =`: its fraction is printed on two stacked lines, and the code expected the numerator on the "=" line.
+The first table extractor lost two tables and the sigmoid formula. The AI's first version stopped reading a table at the first line in normal body-size font. Two tables are printed in body-size font: Table 1.2.1 (the toy housing data) and Table 5.3.1 (the confusion matrix). Both came out empty. The same rule let Table 5.3.2 swallow the heading of the "Worked Example" box below it. In the same run, the sigmoid equation (4.1.1) came out as just `sigmoid(z) =`: its fraction is printed on two stacked lines, and the code expected the numerator on the "=" line.
 
 This was caught by printing every table and equation (`scripts/show_extraction.py`) before building the rest, as the task suggests. It was fixed in two places:
 - A table now ends at wide body text, a box heading or a large gap.
@@ -51,28 +54,39 @@ This was caught by printing every table and equation (`scripts/show_extraction.p
 
 `tests/test_app.py` now checks that all 15 tables, 18 figures and 4 equations are found, and checks the cells of Table A.1.1 and the sigmoid formula.
 
-**Another real one: an out-of-date model name.** The AI set `gemini-2.5-flash` as the default Gemini model. The first real test returned HTTP 404: "This model ... is no longer available to new users". The AI's knowledge of model names was out of date. I listed the models my key can use through the API and switched to `gemini-3.5-flash`. That model's free tier then allowed only 20 requests a day, so the default is now `gemini-3.5-flash-lite`.
+Another real one: an out-of-date model name. The AI set `gemini-2.5-flash` as the default Gemini model. The first real test returned HTTP 404: "This model ... is no longer available to new users". The AI's knowledge of model names was out of date. I listed the models my key can use through the API and switched to `gemini-3.5-flash`. That model's free tier then allowed only 20 requests a day, so the default is now `gemini-3.5-flash-lite`.
 
-**Mistakes found by the Codex audit (10 Dec) and fixed by Claude Code:**
-- **Two regexes contained a real backspace character instead of `\b`.** A shell command that wrote the file turned `\b` into a control character. One regex could never match. Fixing them changed none of the 304 extracted blocks, so it had no effect on answers, but `tests/test_checks.py` now checks that `app/extract.py` has no control characters.
-- **Wrong page for facts on the second page of a chunk.** Eight chunks run over a page break, and every one was cited by its first page. "What is information gain?" was cited on page 33, but the definition is on page 34. Chunks now record where each page starts.
-- **A reply with no valid citation was given excerpt 1 as its source**, and some malformed replies or failed calculations (`sqrt(-1)`) gave a bare HTTP 500. Replies are now checked with a schema and repaired once or refused.
+### Mistakes found by the Codex audit (10 Dec) and fixed by Claude Code
 
-**Mistakes found by the second audits (11 Dec) and fixed by Claude Code:**
-- **An answer with facts from both pages of a chunk cited only one.** The page rule added in the first fix round picked one page for the whole answer, so a second page that the model had named correctly was dropped. A second page is now kept when a sentence uses words printed only there.
-- **The support check accepted "Ordinary least squares sets weights exactly to zero."** All its words are in Table 3.5.1, but the table says "no" for that cell. The check now looks up the table cells a sentence names.
-- **The follow-up call had never worked live.** Its one live run hit Groq's quota. Called directly on Gemini, it replied only "Lasso", too short to add. Its prompt now asks for a full sentence, and 5 of 5 live calls then worked.
+- Two regexes contained a real backspace character instead of `\b`. A shell command that wrote the file turned `\b` into a control character. One regex could never match. Fixing them changed none of the 304 extracted blocks, so it had no effect on answers, but `tests/test_checks.py` now checks that `app/extract.py` has no control characters.
+- Wrong page for facts on the second page of a chunk. Eight chunks run over a page break, and every one was cited by its first page. "What is information gain?" was cited on page 33, but the definition is on page 34. Chunks now record where each page starts.
+- A reply with no valid citation was given excerpt 1 as its source, and some malformed replies or failed calculations (`sqrt(-1)`) gave a bare HTTP 500. Replies are now checked with a schema and repaired once or refused.
 
-**Mistakes found by the third audit (11 Dec), in Claude Code's own earlier fixes:**
-- **The overflow fix covered one case, not the cause.** `99999**99` was fixed, but nested powers were still worked out as whole numbers with millions of digits. The calculator then worked in floats (now in decimal; see below).
-- **The table check was described as more general than it was tested.** It was built and tested on Table 3.5.1 only. On 24 sentences about seven tables it accepted 6 of the 17 false ones and dropped 1 of the 7 true ones. The README now says so, and the cases are kept as `xfail` tests.
+### Mistakes found by the second audits (11 Dec) and fixed by Claude Code
 
-**Mistake found by Codex's audit of `ed89a46`:** Claude Code's fix for small results (in `aae2e79`) still rounded anything below 0.000000001 to 0, so the sigmoid at z = −25 was shown as 0. Fixed in `75772f7`.
+- An answer with facts from both pages of a chunk cited only one. The page rule added in the first fix round picked one page for the whole answer, so a second page that the model had named correctly was dropped. A second page is now kept when a sentence uses words printed only there.
+- The support check accepted "Ordinary least squares sets weights exactly to zero." All its words are in Table 3.5.1, but the table says "no" for that cell. The check now looks up the table cells a sentence names.
+- The follow-up call had never worked live. Its one live run hit Groq's quota. Called directly on Gemini, it replied only "Lasso", too short to add. Its prompt now asks for a full sentence, and 5 of 5 live calls then worked.
 
-**Mistake found by the full re-run of `eb633a1` (11 Dec):** a rule Claude Code added in the second fix round dropped a right sentence. To keep a bare "Lasso" out of answers, the added sentence had to bring two words that the answer did not have. In A4 (a task example) the answer already said "rarely sets any weight exactly to zero", so "Lasso sets weights exactly to zero." brought only one ("lasso") and was dropped without a log line. The answer said ridge does not set weights to zero but never named lasso. Fixed in `ebb6396`: a full sentence (three or more content words) with one new word is enough, and a skipped sentence is logged.
+### Mistakes found by the third audit (11 Dec), in Claude Code's own earlier fixes
 
-**Mistake found by Codex's audit of `f30b8f2`:** Claude Code's fix in `75772f7` hid float noise by setting any sum or difference below a millionth of a millionth of its numbers to 0. That also erased real differences, such as 1099511627776.5 − 1099511627776 = 0.5, before later steps used them. It treated the symptom: the noise came from reading 0.1 as a binary fraction. Fixed in `51726dc` by calculating in decimal, which removes the noise at its source.
+- The overflow fix covered one case, not the cause. `99999**99` was fixed, but nested powers were still worked out as whole numbers with millions of digits. The calculator then worked in floats (now in decimal; see below).
+- The table check was described as more general than it was tested. It was built and tested on Table 3.5.1 only. On 24 sentences about seven tables it accepted 6 of the 17 false ones and dropped 1 of the 7 true ones. The README now says so, and the cases are kept as `xfail` tests.
 
-**Mistake found by Codex's audit of `1eddc8d`:** the decimal fix itself was incomplete. Claude Code read each number back from the float that Python's parser had already made of it, so digits beyond a float's precision were lost before the decimal arithmetic started, while the docs said every number was used exactly as written. Also, README called the interrupted fourth run a full run on the submitted code. Fixed in `ed1a239` and the docs.
+### Mistake found by Codex's audit of `ed89a46`
+
+Claude Code's fix for small results (in `aae2e79`) still rounded anything below 0.000000001 to 0, so the sigmoid at z = −25 was shown as 0. Fixed in `75772f7`.
+
+### Mistake found by the full re-run of `eb633a1` (11 Dec)
+
+A rule Claude Code added in the second fix round dropped a right sentence. To keep a bare "Lasso" out of answers, the added sentence had to bring two words that the answer did not have. In A4 (a task example) the answer already said "rarely sets any weight exactly to zero", so "Lasso sets weights exactly to zero." brought only one ("lasso") and was dropped without a log line. The answer said ridge does not set weights to zero but never named lasso. Fixed in `ebb6396`: a full sentence (three or more content words) with one new word is enough, and a skipped sentence is logged.
+
+### Mistake found by Codex's audit of `f30b8f2`
+
+Claude Code's fix in `75772f7` hid float noise by setting any sum or difference below a millionth of a millionth of its numbers to 0. That also erased real differences, such as 1099511627776.5 − 1099511627776 = 0.5, before later steps used them. It treated the symptom: the noise came from reading 0.1 as a binary fraction. Fixed in `51726dc` by calculating in decimal, which removes the noise at its source.
+
+### Mistake found by Codex's audit of `1eddc8d`
+
+The decimal fix itself was incomplete. Claude Code read each number back from the float that Python's parser had already made of it, so digits beyond a float's precision were lost before the decimal arithmetic started, while the docs said every number was used exactly as written. Also, README called the interrupted fourth run a full run on the submitted code. Fixed in `ed1a239` and the docs.
 
 TODO (Alif): if you caught a different mistake yourself while testing (a wrong answer, a wrong page), it is better to describe that one.

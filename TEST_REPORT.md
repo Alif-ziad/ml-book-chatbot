@@ -4,7 +4,7 @@
 
 ## How I tested
 
-- **41 questions** in `tests/questions.json`. Every question has a reference answer and the source it should cite.
+- 41 questions in `tests/questions.json`. Every question has a reference answer and the source it should cite.
 
   | Type | Questions |
   |---|---|
@@ -20,12 +20,12 @@
   - three loan-tree boundary cases: income exactly 40k with and without a guarantor, debt ratio exactly 0.45 (D1-D3);
   - four calculations with numbers the book does not print (C6-C9);
   - two questions whose topic is in the book but whose detail is not: the random seed behind Figure 3.3.1 and scikit-learn's default number of trees (N6-N7). I checked that the book gives neither.
-- **`scripts/evaluate.py`** sends every question to the running API over HTTP (or, without `--via-http`, straight to the Python code) and checks two things automatically:
-  - **Answer:** the key words or numbers appear in it, and no listed wrong phrase does. This catches answers such as "It is false that k-NN and kernel SVM are slow". For not-in-book questions the answer must be "I don't know" with no sources.
-  - **Source:** one returned source has the expected page **and** label on the same entry.
-- **Manual review.** Every answer was also read against its reference answer. These judgments are kept apart from the automatic ones, in `tests/*_manual.json`, and shown in the "Manual" column. TODO (Alif): the manual judgments were made by Claude Code during the fix round; check them yourself.
-- **Repeats.** Questions that failed before were asked 3 to 5 more times. Every attempt is kept, including failures.
-- **Offline tests:** `python -m pytest -q` runs 151 tests with a fake model: 144 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
+- `scripts/evaluate.py` sends every question to the running API over HTTP (or, without `--via-http`, straight to the Python code) and checks two things automatically:
+  - that the key words or numbers appear in the answer, and no listed wrong phrase does. This catches answers such as "It is false that k-NN and kernel SVM are slow". For not-in-book questions the answer must be "I don't know" with no sources.
+  - that one returned source has the expected page and label on the same entry.
+- Every answer was also read against its reference answer. These judgments are kept apart from the automatic ones, in `tests/*_manual.json`, and shown in the "Manual" column. TODO (Alif): the manual judgments were made by Claude Code during the fix round; check them yourself.
+- Questions that failed before were asked 3 to 5 more times. Every attempt is kept, including failures.
+- `python -m pytest -q` runs 151 offline tests with a fake model: 144 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
   - the pages cited for page-spanning chunks, including an answer with facts from both pages;
   - calculator failures, very large numbers (also nested powers), percentages, very small results (never shown as 0), small real differences (never set to 0) and numbers with more digits than a float holds;
   - malformed model replies and provider replies, including braces that are not a valid placeholder;
@@ -63,12 +63,12 @@ Codex found that the decimal fix was incomplete. Python's parser turns every dec
 - `(0.10000000000000001 - 0.1)*10**17`, `(9007199254740992.1 - 9007199254740992)*10` and `(1099511627776.0001 - 1099511627776)*10000` gave 0 instead of 1;
 - the update rule (Equation 2.3.1) with old weight 1099511627776.0001 and gradient 1099511627776 answered 0 instead of 0.0001, and with 0.10000000000000001 and 0.1 it answered 0 instead of 1e-17.
 
-**Fix (commit `ed1a239`):** each number's digits are now read from the expression text (`ast.get_source_segment`), not from the float. The whitelist, whole numbers and limits are unchanged. Checks:
+Fix (commit `ed1a239`): each number's digits are now read from the expression text (`ast.get_source_segment`), not from the float. The whitelist, whole numbers and limits are unchanged. Checks:
 - five new tests (the three expressions, and the two update-rule questions through the API with fixed, correct expressions) fail on `1eddc8d` and pass now; all offline tests: 144 pass, 7 `xfail`;
 - Codex's own reproduction script, run on `ed1a239` in a separate folder (its evidence file was left as it was): every expected value matches, the three update-rule questions answer 0.5, 0.0001 and 1e-17, the 197 saved calculations show the same numbers, and the input, missing-book, cache and retrieval checks (33 of 33) pass;
 - no live model calls were made for the fix itself.
 
-**Live check on Groq, the demo model, with `ed1a239` (4:35 AM):** A1, A2 and A3 were right; then Groq's free daily token quota ran out at A4 (HTTP 503 with a clear message), and B5 and C9 were not asked (`tests/results_submission_after_literal_fix_groq.md`). A2 is right but terse ("No, the loan would be rejected.", without the path through the tree). A3's first reply was corrected once: it used a name (`price*1000`), which the calculator refuses. The model then typed "$179500" in the answer without a comma; the working shows 179,500.
+Live check on Groq, the demo model, with `ed1a239` (4:35 AM): A1, A2 and A3 were right; then Groq's free daily token quota ran out at A4 (HTTP 503 with a clear message), and B5 and C9 were not asked (`tests/results_submission_after_literal_fix_groq.md`). A2 is right but terse ("No, the loan would be rejected.", without the path through the tree). A3's first reply was corrected once: it used a name (`price*1000`), which the calculator refuses. The model then typed "$179500" in the answer without a comma; the working shows 179,500.
 
 Groq's free tier for this model allows 1,000 requests and 200,000 tokens a day (8,000 a minute). A question uses about 2,300 tokens, or 5,000-6,500 when the reply is corrected or a follow-up runs. The daily tokens seem to come back gradually: after the quota ran out at 3:21, about 10,000 tokens (three questions) were available again at 4:35.
 
@@ -79,7 +79,7 @@ Codex found that the fix in `75772f7` went too far. To hide float noise (`0.1 + 
 - `((2**20 + 2**(-20)) - 2**20)*2**20` gave 0 instead of 1;
 - the book's update rule (Equation 2.3.1) with old weight 1099511627776.5, learning rate 1 and gradient 1099511627776 answered 0 instead of 0.5.
 
-**Fix (commit `51726dc`):** the rule is removed. The noise came from reading 0.1 as the nearest binary fraction, so the calculator now works in decimal (Python's `decimal` module, 50 significant digits) and was meant to read every number as it is written (it did not fully; see "Codex audit of `1eddc8d`"). `0.1 + 0.2 - 0.3` is then exactly 0 without any cleanup, the three examples give 500, 1 and 0.5, and no result is changed after it is calculated. What is left: a division, root, power or exp/log that does not come out exactly is rounded at the 50th digit, so `1/3*3 - 1` gives -1e-50, not 0. Floats are used only to show the result.
+Fix (commit `51726dc`): the rule is removed. The noise came from reading 0.1 as the nearest binary fraction, so the calculator now works in decimal (Python's `decimal` module, 50 significant digits) and was meant to read every number as it is written (it did not fully; see "Codex audit of `1eddc8d`"). `0.1 + 0.2 - 0.3` is then exactly 0 without any cleanup, the three examples give 500, 1 and 0.5, and no result is changed after it is calculated. What is left: a division, root, power or exp/log that does not come out exactly is rounded at the 50th digit, so `1/3*3 - 1` gives -1e-50, not 0. Floats are used only to show the result.
 
 Checks:
 - two new tests (the three expressions directly, and the update-rule question through the API with a fixed, correct expression) fail on `f30b8f2` and pass now; all offline tests: 139 pass, 7 `xfail`;
@@ -94,18 +94,18 @@ No live model calls were made for this fix: Gemini's daily quota was used up, an
 
 After the Codex fixes, all 41 questions were asked again over HTTP on Gemini. This found one bug in Claude Code's own earlier code, and a second, smaller one in the first fix.
 
-**Run on `eb633a1`: 40 of 41.** A4 ("Does ridge regression set weights to exactly zero?", a task example) answered "No, ridge regression does not set weights exactly to zero; according to Table 3.5.1, it rarely sets any weight exactly to zero." It did not name lasso. The follow-up call had worked and replied "Lasso sets weights exactly to zero.", and the cited table backs that sentence. But the rule for adding it asked for two words the answer did not already have. The answer already had "sets", "weight", "exactly" and "zero", so only "lasso" was new, and the sentence was dropped without a log line.
+Run on `eb633a1`: 40 of 41. A4 ("Does ridge regression set weights to exactly zero?", a task example) answered "No, ridge regression does not set weights exactly to zero; according to Table 3.5.1, it rarely sets any weight exactly to zero." It did not name lasso. The follow-up call had worked and replied "Lasso sets weights exactly to zero.", and the cited table backs that sentence. But the rule for adding it asked for two words the answer did not already have. The answer already had "sets", "weight", "exactly" and "zero", so only "lasso" was new, and the sentence was dropped without a log line.
 
-**Fix 1 (`ebb6396`):** a full sentence (three or more content words) with one new word is enough. A bare "Lasso" is still not added. A sentence that is not added is now logged. A4 then named lasso in 5 of 5 answers (`tests/a4_after_fix_gemini.json`).
+Fix 1 (`ebb6396`): a full sentence (three or more content words) with one new word is enough. A bare "Lasso" is still not added. A sentence that is not added is now logged. A4 then named lasso in 5 of 5 answers (`tests/a4_after_fix_gemini.json`).
 
-**Run on `ebb6396`: 40 of 41.**
+Run on `ebb6396`: 40 of 41.
 - A4 was right but said lasso twice: "... whereas lasso does. Lasso regression sets weights exactly to zero." The only "new" word was "sets", because the answer had "set" (three letters, too short to count as a content word).
 - B5 ("Why does k-NN not need feature scaling?", a false premise) got "I don't know. The book does not cover this." The model itself set `in_book` to false, in one call; no code path was involved. B5 was right in the run before, and in 5 of 5 repeats after.
 - C2 and C9 were each corrected once; both answers were right.
 
-**Fix 2 (`619a6f8`):** words are compared by stem ("sets" = "set", "weights" = "weight") against every word of the answer. In 5 repeats of A4 lasso was named every time and never twice; B5 was right 5 of 5 (`tests/repeats_a4_b5_619a6f8_gemini.md`).
+Fix 2 (`619a6f8`): words are compared by stem ("sets" = "set", "weights" = "weight") against every word of the answer. In 5 repeats of A4 lasso was named every time and never twice; B5 was right 5 of 5 (`tests/repeats_a4_b5_619a6f8_gemini.md`).
 
-**Run on `619a6f8`: the 25 questions answered were all right**, including A4 (the follow-up call added "Lasso sets weights exactly to zero.") and B5. At C1 Gemini returned its quota error, and the API passed it on as a clear 503 ("the free quota for this model is used up for now (try again in about 10 hours)").
+Run on `619a6f8`: the 25 questions answered were all right, including A4 (the follow-up call added "Lasso sets weights exactly to zero.") and B5. At C1 Gemini returned its quota error, and the API passed it on as a clear 503 ("the free quota for this model is used up for now (try again in about 10 hours)").
 
 Files: `tests/results_full_eb633a1_gemini.md`, `tests/results_full_ebb6396_gemini.md`, `tests/results_full_619a6f8_gemini.md` and `tests/repeats_a4_b5_619a6f8_gemini.md`, with the judgments in their `_manual.json` files. Three new offline tests cover the two fixes: one fails on `eb633a1`, another on `ebb6396`.
 
@@ -113,9 +113,9 @@ Files: `tests/results_full_eb633a1_gemini.md`, `tests/results_full_ebb6396_gemin
 
 Codex found one more problem: very small results were still shown as 0. The fix in `aae2e79` kept numbers down to 0.000000001, but anything smaller was rounded to 0 first. So the sigmoid at z = −25 (about 1.389e-11) was shown as 0, in the answer and in the working.
 
-**Fix (commit `75772f7`):** only an exact zero is shown as 0, and results below 0.000001 use scientific notation. Rounding noise from subtracting two nearly equal numbers (`0.1 + 0.2 - 0.3` gives 0.0000000000000000555) is set to 0 where it happens (this rule went too far and was removed; see "Codex audit of `f30b8f2`"). Three new tests fail on the old code. All 138 worked calculations in the saved answers show the same numbers as before.
+Fix (commit `75772f7`): only an exact zero is shown as 0, and results below 0.000001 use scientific notation. Rounding noise from subtracting two nearly equal numbers (`0.1 + 0.2 - 0.3` gives 0.0000000000000000555) is set to 0 where it happens (this rule went too far and was removed; see "Codex audit of `f30b8f2`"). Three new tests fail on the old code. All 138 worked calculations in the saved answers show the same numbers as before.
 
-**Live checks with `75772f7`:**
+### Live checks with `75772f7`
 
 | Model | Asked | Automatic check | Correct by hand | Notes |
 |---|---|---|---|---|
@@ -125,7 +125,7 @@ Codex found one more problem: very small results were still shown as 0. The fix 
 
 Files: `tests/results_submission_check_groq.md` and `tests/results_submission_c9_repeats_groq.md`, with the judgments in their `_manual.json` files.
 
-**C9 over all of 11 December:** 10 answers (7 on Gemini, 3 on Groq), and every one needed a corrected reply. 9 had the right number, one of them with a garbled aside; 1 failed with a 503.
+C9 over all of 11 December: 10 answers (7 on Gemini, 3 on Groq), and every one needed a corrected reply. 9 had the right number, one of them with a garbled aside; 1 failed with a 503.
 
 ## Fourth audit (11 December 2026, early morning)
 
@@ -153,19 +153,21 @@ Claude Code audited commit `1c72456` again. It found:
 
 The fixes are listed under "Smaller problems" below.
 
-**Was the 41-question run repeated?** No. These fixes do not change any answer in the saved runs:
+Was the 41-question run repeated? No. These fixes do not change any answer in the saved runs:
 - all 115 worked calculations in the saved answers give the same numbers with the new calculator;
 - the new bracket rule removes text only where the old rule did, and also "[excerpts 1, 2]", which no saved answer contains;
 - none of the 237 saved answers shows a removed interval.
 
-**Live check on Gemini after the fixes**, asked straight to the Python code, not over HTTP (`tests/after_third_audit_gemini.md`, `tests/after_third_audit_c9_repeats_gemini.md`):
+### Live check on Gemini after the fixes
+
+Asked straight to the Python code, not over HTTP (`tests/after_third_audit_gemini.md`, `tests/after_third_audit_c9_repeats_gemini.md`):
 
 | Questions | Automatic check | Correct by hand | Notes |
 |---|---|---|---|
 | A3, C2, C8, C9, B3 | 4 of 5 | 4 of 5 | C9: no usable answer. The first reply had no `in_book` field, and the corrected one used a name (`ill * 0.95`), so the API returned a clear 503. C2 was corrected once. |
 | C9 three more times | 3 of 3 | 2 of 3 | Each was corrected once (`round()`). All three give 27.94%, but one also has a garbled aside written by the model: "(9 100 * 0 or 9 800 * 0.05)". |
 
-**Docker** with the fixed code: the rebuilt image answered the house-price question correctly ($179,500, with the working), returned 400 for an empty question, and `/stats` counted the answer.
+Docker with the fixed code: the rebuilt image answered the house-price question correctly ($179,500, with the working), returned 400 for an empty question, and `/stats` counted the answer.
 
 C9 is the weakest question. On 11 December all 5 of its answers needed a corrected reply. 3 were fully right, 1 had the right number with a garbled aside, and 1 failed with a 503.
 
@@ -173,26 +175,28 @@ C9 is the weakest question. On 11 December all 5 of its answers needed a correct
 
 Two more audits of commit `c7d11af` (one by Codex, one by Claude Code) found more problems; they and their fixes are listed under "Smaller problems" below. After the fixes, the whole suite was run again over HTTP.
 
-**Gemini `gemini-3.5-flash-lite`, 41 questions:**
-- **Automatic check:** 41 of 41.
-- **By hand:** 41 of 41 correct, every source on the expected page. TODO (Alif): these judgments were made by Claude Code; check them yourself.
-- **One repair:** C9's first reply used `round()`. The calculator refused it, the model was asked once more, and the corrected reply was right (190 / 680 = 27.94%).
-- **No service errors** in this run.
-- **Code:** commit `1c72456`. The wording of the follow-up prompt was changed after the run had started. The follow-up did not run in any of the 37 answers that called the model, so that change could not affect these results.
-- **Files:** `tests/results_final_gemini.md` and `.json`, with the manual judgments in `tests/results_final_gemini_manual.json`.
+### Gemini `gemini-3.5-flash-lite`, 41 questions
 
-**Other live checks on the final code:**
-- **Two pages:** "Define split, impurity, entropy and Gini index." cited pages 33 and 34. Its answer uses both pages.
-- **The follow-up call:** see "No without the alternative" below. 5 of 5 live calls added the right sentence (`tests/follow_up_live_gemini.json`).
-- **Docker:** the rebuilt image answered the house-price question correctly ($179,500, with the working), and returned 400 for an empty question.
+- 41 of 41 passed the automatic check.
+- By hand, 41 of 41 were correct, with every source on the expected page. TODO (Alif): these judgments were made by Claude Code; check them yourself.
+- C9's first reply used `round()`. The calculator refused it, the model was asked once more, and the corrected reply was right (190 / 680 = 27.94%).
+- There were no service errors.
+- The code was commit `1c72456`. The wording of the follow-up prompt was changed after the run had started. The follow-up did not run in any of the 37 answers that called the model, so that change could not affect these results.
+- The answers are in `tests/results_final_gemini.md` and `.json`, and the manual judgments in `tests/results_final_gemini_manual.json`.
 
-**Groq was not used for this full run.** Its free daily token quota ran out on 10 December. A full run uses about 41 x 2,000 to 4,000 tokens, which would also use up the quota needed to record the demo.
+### Other live checks on the final code
+
+- "Define split, impurity, entropy and Gini index." cited pages 33 and 34, and its answer uses both pages.
+- Called directly, the follow-up added the right sentence in 5 of 5 live calls (`tests/follow_up_live_gemini.json`; see "No without the alternative" below).
+- The rebuilt Docker image answered the house-price question correctly ($179,500, with the working), and returned 400 for an empty question.
+
+Groq was not used for this full run. Its free daily token quota ran out on 10 December. A full run uses about 41 x 2,000 to 4,000 tokens, which would also use up the quota needed to record the demo.
 
 ## Results after the fixes (10 December 2026, evening)
 
 The fixes come from an audit of commit `3c53904` (see `AI_USAGE.md`). These runs used the code of 10 December; the last two rows are commit `c7d11af`. The final run on the code after the second audits is above.
 
-**Gemini `gemini-3.5-flash-lite`:**
+### Gemini `gemini-3.5-flash-lite`
 
 | Run | Code | Asked | Automatic check | Correct by hand | Notes |
 |---|---|---|---|---|---|
@@ -203,9 +207,9 @@ The fixes come from an audit of commit `3c53904` (see `AI_USAGE.md`). These runs
 | Final calculations (A3, C1-C9) | final | 10 | 10 | 10 | |
 | C9 repeats | final | 3 | 3 | 3 | |
 
-**Groq `openai/gpt-oss-120b` (the model used for the demo):** the free daily token quota ran out on the evening of 10 December. Only A1 was answered with commit `c7d11af` (correct, Table A.1.1, p. 47); every later question got the API's quota message. To finish this run later, use `python scripts/evaluate.py --via-http http://127.0.0.1:8000 --out results_after_fixes_groq --resume`. Groq's results before the fixes are below.
+Groq `openai/gpt-oss-120b` (the model used for the demo): the free daily token quota ran out on the evening of 10 December. Only A1 was answered with commit `c7d11af` (correct, Table A.1.1, p. 47); every later question got the API's quota message. To finish this run later, use `python scripts/evaluate.py --via-http http://127.0.0.1:8000 --out results_after_fixes_groq --resume`. Groq's results before the fixes are below.
 
-**The four task examples** (run 2, Gemini):
+### The four task examples (run 2, Gemini)
 
 | Question | Answer | Source |
 |---|---|---|
@@ -214,11 +218,12 @@ The fixes come from an audit of commit `3c53904` (see `AI_USAGE.md`). These runs
 | House-price model: 70 m², 5 years old. Price? | 179.5 thousand dollars ($179,500), with the working `40 + 2.1 × 70 − 1.5 × 5` | p. 16 |
 | Does ridge regression set weights to exactly zero? | No; lasso sets weights exactly to zero (all 10 attempts after the fixes named lasso) | Table 3.5.1, p. 18 |
 
-**Speed:**
+### Speed
+
 - Gemini usually answered in 2 to 3 seconds.
 - Some answers took 10 to 50 seconds, because Gemini returned "service unavailable" and the call was retried.
 
-**Run 2, per question:**
+### Run 2, per question
 
 | ID | Try | Type | Question | Answer (shortened) | Sources | Auto: answer | Auto: source | Manual |
 |---|---|---|---|---|---|---|---|---|
@@ -284,17 +289,20 @@ Their answers are in `tests/results_groq.*` and `tests/results_gemini.*`. These 
 
 ### 1. Right answer, wrong page
 
-**What happened, three times:**
+#### What happened, three times
+
 1. In the first full run, the definitions of dropout and the elbow method were cited one page too early (40 instead of 41, 43 instead of 44).
 2. After that fix, the audit found that "What is information gain?" was still cited on page 33, although the definition is printed on page 34.
 3. In run 1 after the second fix, "What is overfitting?" was cited on page 17 instead of 16, and the Naive Bayes variants on page 30 instead of 31.
 
-**Why:**
+#### Why
+
 1. Chunks were packed across page breaks, and a chunk reports the page where it starts.
 2. The first fix stopped packing across pages. But a definition box that itself runs over a page break was still one chunk, cited by its first page. Eight chunks are like this.
 3. After the second fix, the model was asked which page it used, and it often named the wrong one.
 
-**Fix:**
+#### Fix
+
 - Each chunk now records where every page's text starts.
 - The cited page is the one whose text shares clearly the most words with the answer. The model's choice only breaks a close call.
 - The second audits found that this rule dropped a second page when an answer used facts from both pages. Now a second page that the model also names is kept when a sentence uses words printed only on that page.
@@ -302,15 +310,19 @@ Their answers are in `tests/results_groq.*` and `tests/results_gemini.*`. These 
 
 ### 2. "I don't know" for questions the book can answer
 
-**What happened:**
-- **Before the fixes:** "What is the sigmoid at z = 2?", the fraud exercise and a false-premise question got "I don't know".
-- **In the fix round:** "If the disease affected 2% of the population instead of 1% ..." (C9) got "I don't know".
+#### What happened
 
-**Why:**
+- Before the fixes, "What is the sigmoid at z = 2?", the fraud exercise and a false-premise question got "I don't know".
+- In the fix round, "If the disease affected 2% of the population instead of 1% ..." (C9) got "I don't know".
+
+#### Why
+
 - The first prompt said to answer "I don't know" if the excerpts do not answer the question. The book gives the sigmoid formula, not its value at 2.
 - The fix round added a rule to refuse details the book never states. The model then also refused this what-if question, whose answer the book does not print either.
 
-**Fix:** The prompt defines `in_book` exactly:
+#### Fix
+
+The prompt defines `in_book` exactly:
 - it is true when the excerpts contain the facts, a formula or worked example to calculate with, or a fact that contradicts the question;
 - a what-if question that changes numbers in a book example is calculated, not refused;
 - it is false when the topic is missing, or when a specific fact is neither stated nor calculable.
@@ -319,40 +331,43 @@ The two detail questions (N6, N7) are still refused, and C9 was correct in all 4
 
 ### 3. "Recall cannot be calculated" (the fraud exercise)
 
-**What happened:** For "The fraud model's threshold is lowered and it now flags 300 transactions, 95 of them fraudulent. What are its precision and recall?", the answer gave the precision (95 / 300). It then said recall could not be calculated. Groq did this in its last run before the fixes, and was right in 3 repeats straight after.
+#### What happened
 
-**Why:** The exercise only says "the fraud model". The number of actual frauds (100) is in the worked example on page 26. Retrieval found the example, but the model did not connect the two.
+For "The fraud model's threshold is lowered and it now flags 300 transactions, 95 of them fraudulent. What are its precision and recall?", the answer gave the precision (95 / 300). It then said recall could not be calculated. Groq did this in its last run before the fixes, and was right in 3 repeats straight after.
 
-**Fix:** The prompt tells the model to find every number a formula needs in the named example before writing the expression, and to say which numbers it took. Since the fixes, every Gemini answer to C2 used the 100 frauds: runs 1 and 2, 7 repeats and the final run (one more attempt got a Gemini service error instead of an answer). The same rule handled a new version with other numbers (C7: 90 / 200 and 90 / 100).
+#### Why
+
+The exercise only says "the fraud model". The number of actual frauds (100) is in the worked example on page 26. Retrieval found the example, but the model did not connect the two.
+
+#### Fix
+
+The prompt tells the model to find every number a formula needs in the named example before writing the expression, and to say which numbers it took. Since the fixes, every Gemini answer to C2 used the 100 frauds: runs 1 and 2, 7 repeats and the final run (one more attempt got a Gemini service error instead of an answer). The same rule handled a new version with other numbers (C7: 90 / 200 and 90 / 100).
 
 ### Smaller problems found and fixed
 
-- **Boundary of the loan tree.** In run 1, "debt ratio of exactly 0.45" was treated as above 0.45, so the answer was Reject. The prompt now says "above 0.45" means strictly greater. Since then, D3 was right in 4 of 4 attempts.
-- **"No" without the alternative.** "Does ridge regression set weights to exactly zero?" was sometimes answered only "No". A "No" answer that cites a table but names nothing that does have the property now gets one short follow-up question to the model. The reply is added only if the cited excerpts support it.
-  - **How often it ran:** in 146 live answers after the first fixes (Gemini and Groq), the follow-up ran once, and in the 37 answers of the final run that called the model it never ran. Gemini's lasso answers came from the model filling `true_instead` itself.
-  - **The one time it ran:** in the second audit (Groq, 10 December, late night), Groq left the field empty, and the follow-up call hit Groq's free quota. The answer was "No, ridge regression does not set weights exactly to zero ..." without lasso. So on Groq this example depends on having quota for the extra call.
-  - **Called directly on Gemini (11 December):** with the first wording, Gemini replied only "Lasso". A bare name is too short to be added, so the answer still had no alternative. The prompt now asks for one full sentence that names the method and states the property. Then 5 of 5 calls worked: "Lasso sets weights exactly to zero." three times, and the right sentences for two other "No" questions on Table 3.5.1 (`tests/follow_up_live_gemini.json`, made with `scripts/check_follow_up.py`).
-- **A wrong table sentence passed the support check.** Found in the second audits: "Ordinary least squares sets weights exactly to zero." has all its words in Table 3.5.1, so the word check accepted it, but the table says "no" for that cell. The check now looks up the cells whose row and column a sentence names, and drops the sentence when they contradict it. None of the 52 sentences about tables in the saved answers is flagged as contradicting its table, and all 11 test sentences on Table 3.5.1 are judged right.
-  - **It is not reliable on other tables.** The third audit tried 24 sentences on seven tables. 17 were judged right. 6 false sentences were accepted, for example "Linear regression is slow to scale to big data" (a "yes" cell is only checked for "not"). 1 true sentence was dropped. These 7 are kept as `xfail` tests, and the README lists the reasons. It is a check on words and cells, not proof.
-- **Braces that were not a valid placeholder** (`{price-usd}`) were shown in the answer as they were. They now make the reply unusable, so it is corrected once or refused. Set notation such as `{0, 1}` is left alone.
-- **A cache with the wrong vector width was accepted**, and the next search then failed. The cache is now rebuilt when the vector shape differs from the recorded one or from what the embedding model produces, or when a value is not a number.
-- **`25%` was not understood by the calculator.** It is now 0.25.
-- **Token counts in `/stats` missed the corrected reply and the follow-up call.** They now add up over every model call for a question.
-- **A very large whole-number result gave HTTP 500.** Found in the second audit: a calculation such as `99999**99` raised an error outside the calculator's checks. It is now a calculation error, which goes through the same correction and 503 path; two tests cover it.
-- **Nested powers could keep the server busy for minutes.** Found in the third audit. The fix above covered one case only: `(((10**100)**100)**100)**100` was still worked out as a whole number with 100 million digits, and one more level would need about 4 GB of memory. The calculator then worked in floats, so such a number failed at once with "too large". It now works in decimal (see "Codex audit of `f30b8f2`") and keeps the same limits: numbers within a float's range and exponents up to 100.
-- **Intervals were deleted from answers.** The rule that removes excerpt numbers like `[4]` also removed `[0, 1]`, so "outputs values in [0, 1]" became "outputs values in". Brackets are now removed only when every number in them is a real excerpt number. No saved answer had been hit.
-- **Very small results were shown as 0** (`0.00001` became "0"). Numbers below 0.01 now keep four significant digits.
-- **Two problems in the token statistics.** The tokens of a reply that was not JSON were not counted, and `/stats` gave a bare HTTP 500 when the last line of its log was cut off (for example when the server stopped while writing it). Both are fixed and tested.
-- **Calculations the calculator refuses.**
-  - **What happened:** the model wrote `round(...)` or a variable name (`ill * 0.95`).
-  - **What the API did:** no number was invented. The model was asked once more, and on a second failure the API returned a clear 503.
-  - **The fix:** the prompt now says results are rounded automatically, and the error message names what is allowed.
-- **Restated number, mixed table cell, a spurious "No", odd characters (non-breaking hyphens) and Gemini's 20-requests-a-day model** were fixed in the first round (see the git history).
+- Boundary of the loan tree. In run 1, "debt ratio of exactly 0.45" was treated as above 0.45, so the answer was Reject. The prompt now says "above 0.45" means strictly greater. Since then, D3 was right in 4 of 4 attempts.
+- "No" without the alternative. "Does ridge regression set weights to exactly zero?" was sometimes answered only "No". A "No" answer that cites a table but names nothing that does have the property now gets one short follow-up question to the model. The reply is added only if the cited excerpts support it.
+  - In 146 live answers after the first fixes (Gemini and Groq), the follow-up ran once, and in the 37 answers of the final run that called the model it never ran. Gemini's lasso answers came from the model filling `true_instead` itself.
+  - The one time it ran, in the second audit (Groq, 10 December, late night), Groq left the field empty and the follow-up call hit Groq's free quota. The answer was "No, ridge regression does not set weights exactly to zero ..." without lasso. So on Groq this example depends on having quota for the extra call.
+  - When the follow-up was called directly on Gemini on 11 December, the first wording got only "Lasso". A bare name is too short to be added, so the answer still had no alternative. The prompt now asks for one full sentence that names the method and states the property. Then 5 of 5 calls worked: "Lasso sets weights exactly to zero." three times, and the right sentences for two other "No" questions on Table 3.5.1 (`tests/follow_up_live_gemini.json`, made with `scripts/check_follow_up.py`).
+- A wrong table sentence passed the support check. Found in the second audits: "Ordinary least squares sets weights exactly to zero." has all its words in Table 3.5.1, so the word check accepted it, but the table says "no" for that cell. The check now looks up the cells whose row and column a sentence names, and drops the sentence when they contradict it. None of the 52 sentences about tables in the saved answers is flagged as contradicting its table, and all 11 test sentences on Table 3.5.1 are judged right.
+  - It is not reliable on other tables. The third audit tried 24 sentences on seven tables. 17 were judged right. 6 false sentences were accepted, for example "Linear regression is slow to scale to big data" (a "yes" cell is only checked for "not"). 1 true sentence was dropped. These 7 are kept as `xfail` tests, and the README lists the reasons. It is a check on words and cells, not proof.
+- Braces that were not a valid placeholder (`{price-usd}`) were shown in the answer as they were. They now make the reply unusable, so it is corrected once or refused. Set notation such as `{0, 1}` is left alone.
+- A cache with the wrong vector width was accepted, and the next search then failed. The cache is now rebuilt when the vector shape differs from the recorded one or from what the embedding model produces, or when a value is not a number.
+- `25%` was not understood by the calculator. It is now 0.25.
+- Token counts in `/stats` missed the corrected reply and the follow-up call. They now add up over every model call for a question.
+- A very large whole-number result gave HTTP 500. Found in the second audit: a calculation such as `99999**99` raised an error outside the calculator's checks. It is now a calculation error, which goes through the same correction and 503 path; two tests cover it.
+- Nested powers could keep the server busy for minutes. Found in the third audit. The fix above covered one case only: `(((10**100)**100)**100)**100` was still worked out as a whole number with 100 million digits, and one more level would need about 4 GB of memory. The calculator then worked in floats, so such a number failed at once with "too large". It now works in decimal (see "Codex audit of `f30b8f2`") and keeps the same limits: numbers within a float's range and exponents up to 100.
+- Intervals were deleted from answers. The rule that removes excerpt numbers like `[4]` also removed `[0, 1]`, so "outputs values in [0, 1]" became "outputs values in". Brackets are now removed only when every number in them is a real excerpt number. No saved answer had been hit.
+- Very small results were shown as 0 (`0.00001` became "0"). Numbers below 0.01 now keep four significant digits.
+- Two problems in the token statistics. The tokens of a reply that was not JSON were not counted, and `/stats` gave a bare HTTP 500 when the last line of its log was cut off (for example when the server stopped while writing it). Both are fixed and tested.
+- Calculations the calculator refuses. The model sometimes wrote `round(...)` or a variable name (`ill * 0.95`). No number was invented: the model was asked once more, and on a second failure the API returned a clear 503. The prompt now says results are rounded automatically, and the error message names what is allowed.
+- Restated number, mixed table cell, a spurious "No", odd characters (non-breaking hyphens) and Gemini's 20-requests-a-day model were fixed in the first round (see the git history).
 
 ## Limits of this test
 
-- **The questions were written by us** (Claude Code drafted them; the four task examples are from the task). Questions from someone else may be harder.
-- **The full 41-question runs were on Gemini flash-lite only**: `1c72456`, `eb633a1` and `ebb6396` in full, and `619a6f8` up to question 25, when Gemini's free daily quota ran out. The current code (`ed1a239`) differs from `619a6f8` only in the calculator, which was checked offline; live, only A1-A3 on Groq used it before Groq's quota ran out. Groq, the demo model, ran out of free quota on 10 December. With commit `75772f7` it answered the four task examples and C9 three times before its quota ran out again. Groq was then kept for the demo, except for one check of the final code (A1-A3 right, then the quota ran out at A4).
-- **Answers vary between runs** even at temperature 0. That is why the repeats are reported with every attempt.
-- **The manual review was done by an AI assistant**, not by a second person.
-- **Between `1c72456` and `eb633a1` no full run was made**, only small live runs (the reasons are under "Third audit" above). The full re-runs then found the A4 bug described under "Full re-runs".
+- The questions were written by us (Claude Code drafted them; the four task examples are from the task). Questions from someone else may be harder.
+- The full 41-question runs were on Gemini flash-lite only: `1c72456`, `eb633a1` and `ebb6396` in full, and `619a6f8` up to question 25, when Gemini's free daily quota ran out. The current code (`ed1a239`) differs from `619a6f8` only in the calculator, which was checked offline; live, only A1-A3 on Groq used it before Groq's quota ran out. Groq, the demo model, ran out of free quota on 10 December. With commit `75772f7` it answered the four task examples and C9 three times before its quota ran out again. Groq was then kept for the demo, except for one check of the final code (A1-A3 right, then the quota ran out at A4).
+- Answers vary between runs even at temperature 0. That is why the repeats are reported with every attempt.
+- The manual review was done by an AI assistant, not by a second person.
+- Between `1c72456` and `eb633a1` no full run was made, only small live runs (the reasons are under "Third audit" above). The full re-runs then found the A4 bug described under "Full re-runs".

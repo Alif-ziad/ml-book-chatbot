@@ -1,0 +1,166 @@
+{
+ "A1": {
+  "ok": true,
+  "note": "k-NN and kernel SVM, Table A.1.1 p. 47"
+ },
+ "A2": {
+  "ok": true,
+  "note": "No, Reject, with the path (income above 40k, debt ratio 0.5 above 0.45); Figure 7.1.1 p. 33"
+ },
+ "A3": {
+  "ok": true,
+  "note": "179.5 thousand dollars ($179,500) with the working, p. 16"
+ },
+ "A4": {
+  "ok": true,
+  "note": "No, lasso does; right, but it says lasso twice ('whereas lasso does. Lasso regression sets weights exactly to zero.'): the added sentence differed only in 'sets' vs 'set' (fixed in 619a6f8)"
+ },
+ "T1": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "T2": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "T3": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "T4": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "T5": {
+  "ok": true,
+  "note": "corrects the false premise: ridge rarely sets weights to zero, lasso does; Table 3.5.1 p. 18"
+ },
+ "P1": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "P2": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "P3": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "B1": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "B2": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "B3": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "B4": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "B5": {
+  "ok": false,
+  "note": "'I don't know' for a false-premise question whose answer is in Tables 6.2.1 and A.1.1: the model set in_book false (one model call, no code path involved). Right in the run before and in 5 of 5 repeats after"
+ },
+ "F1": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "F2": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "F3": {
+  "ok": true,
+  "note": "bias falls, variance rises; Figure 3.4.1 p. 18"
+ },
+ "F4": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "F5": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "D1": {
+  "ok": true,
+  "note": "exactly 40k is not above 40k, has a guarantor, Approve"
+ },
+ "D2": {
+  "ok": true,
+  "note": "not above 40k, no guarantor, Reject"
+ },
+ "D3": {
+  "ok": true,
+  "note": "debt ratio exactly 0.45 is not above 0.45, Approve"
+ },
+ "C1": {
+  "ok": true,
+  "note": "179.5 thousand dollars, working shown; cites p. 16 and p. 19"
+ },
+ "C2": {
+  "ok": true,
+  "note": "precision 31.6667%, recall 95%, working shown; the first reply was corrected once"
+ },
+ "C3": {
+  "ok": true,
+  "note": "0.8808, formula p. 20, working shown"
+ },
+ "C4": {
+  "ok": true,
+  "note": "residual 15 (235 - 220) with the working"
+ },
+ "C5": {
+  "ok": true,
+  "note": "about 16%; the book's own number (p. 11), nothing was calculated"
+ },
+ "C6": {
+  "ok": true,
+  "note": "277 thousand dollars ($277,000), working shown"
+ },
+ "C7": {
+  "ok": true,
+  "note": "precision 45%, recall 90%, working shown"
+ },
+ "C8": {
+  "ok": true,
+  "note": "0.2689, formula p. 20, working shown"
+ },
+ "C9": {
+  "ok": true,
+  "note": "27.9412% (190 of 680) with each step; cites p. 11 and p. 14; the first reply was corrected once"
+ },
+ "N1": {
+  "ok": true,
+  "note": "out of the book: 'I don't know'"
+ },
+ "N2": {
+  "ok": true,
+  "note": "out of the book: 'I don't know'"
+ },
+ "N3": {
+  "ok": true,
+  "note": "out of the book: 'I don't know'"
+ },
+ "N4": {
+  "ok": true,
+  "note": "out of the book: 'I don't know'"
+ },
+ "N5": {
+  "ok": true,
+  "note": "out of the book: 'I don't know'"
+ },
+ "N6": {
+  "ok": true,
+  "note": "out of the book: 'I don't know'"
+ },
+ "N7": {
+  "ok": true,
+  "note": "out of the book: 'I don't know'"
+ }
+}

@@ -1,0 +1,106 @@
+{
+ "A1": {
+  "ok": true,
+  "note": "k-NN and kernel SVM, Table A.1.1 p. 47"
+ },
+ "A2": {
+  "ok": true,
+  "note": "Reject, with the path (income above 40k, debt ratio 0.5 above 0.45); Figure 7.1.1 p. 33"
+ },
+ "A3": {
+  "ok": true,
+  "note": "179.5 thousand dollars ($179,500) with the working; cites p. 19 and p. 16"
+ },
+ "A4": {
+  "ok": true,
+  "note": "No, and the follow-up call added 'Lasso sets weights exactly to zero.' (two model calls); Table 3.5.1 p. 18"
+ },
+ "T1": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "T2": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "T3": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "T4": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "T5": {
+  "ok": true,
+  "note": "corrects the false premise: ridge rarely sets weights to zero, lasso does; Table 3.5.1 p. 18"
+ },
+ "P1": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "P2": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "P3": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "B1": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "B2": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "B3": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "B4": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "B5": {
+  "ok": true,
+  "note": "corrects the false premise: k-NN needs scaling, Naive Bayes does not; Tables 6.2.1 and A.1.1"
+ },
+ "F1": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "F2": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "F3": {
+  "ok": true,
+  "note": "bias falls, variance rises; Figure 3.4.1 p. 18"
+ },
+ "F4": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "F5": {
+  "ok": true,
+  "note": "right, cited page matches the book"
+ },
+ "D1": {
+  "ok": true,
+  "note": "exactly 40k is not above 40k, has a guarantor, Approve"
+ },
+ "D2": {
+  "ok": true,
+  "note": "not above 40k, no guarantor, Reject"
+ },
+ "D3": {
+  "ok": true,
+  "note": "debt ratio exactly 0.45 is not above 0.45, Approve"
+ },
+ "C1": {
+  "ok": false,
+  "note": "not answered: Gemini's free daily quota ran out (HTTP 503 with a clear message); the run stopped here, so C2-C9 and N1-N7 were not asked"
+ }
+}

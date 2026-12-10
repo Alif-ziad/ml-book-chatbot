@@ -1,0 +1,42 @@
+{
+ "A4#1": {
+  "ok": true,
+  "note": "No, lasso does; lasso named once"
+ },
+ "A4#2": {
+  "ok": true,
+  "note": "No, lasso does; lasso named once"
+ },
+ "A4#3": {
+  "ok": true,
+  "note": "No; the added sentence names lasso"
+ },
+ "A4#4": {
+  "ok": true,
+  "note": "No, rarely; lasso named once"
+ },
+ "A4#5": {
+  "ok": true,
+  "note": "No, rarely; the added sentence names lasso"
+ },
+ "B5#1": {
+  "ok": true,
+  "note": "corrects the false premise: k-NN needs scaling, Naive Bayes does not; Table 6.2.1 p. 31"
+ },
+ "B5#2": {
+  "ok": true,
+  "note": "corrects the false premise: k-NN needs scaling, Naive Bayes does not; Table 6.2.1 p. 31"
+ },
+ "B5#3": {
+  "ok": true,
+  "note": "corrects the false premise: k-NN needs scaling, Naive Bayes does not; Table 6.2.1 p. 31"
+ },
+ "B5#4": {
+  "ok": true,
+  "note": "corrects the false premise: k-NN needs scaling, Naive Bayes does not; Table 6.2.1 p. 31"
+ },
+ "B5#5": {
+  "ok": true,
+  "note": "corrects the false premise: k-NN needs scaling, Naive Bayes does not; Table 6.2.1 p. 31"
+ }
+}

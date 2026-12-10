@@ -1,0 +1,105 @@
+{
+ "time": "2026-12-11 03:34",
+ "provider": "gemini",
+ "model": "gemini-3.5-flash-lite",
+ "code": "eb633a1 + true_instead fix",
+ "rows": [
+  {
+   "run": 1,
+   "status": 200,
+   "seconds": 1.4,
+   "question": "Does ridge regression set weights to exactly zero?",
+   "answer": "No - the book says that ridge regression rarely sets any weight exactly to zero, whereas lasso sets weights exactly to zero.",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    },
+    {
+     "section": "3.5 Regularisation",
+     "page": 17,
+     "type": "text",
+     "label": ""
+    }
+   ],
+   "error": null,
+   "has_lasso": true
+  },
+  {
+   "run": 2,
+   "status": 200,
+   "seconds": 2.1,
+   "question": "Does ridge regression set weights to exactly zero?",
+   "answer": "No - the book says that ridge regression rarely sets any weight exactly to zero (Table 3.5.1). Lasso regression sets weights exactly to zero.",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    }
+   ],
+   "error": null,
+   "has_lasso": true
+  },
+  {
+   "run": 3,
+   "status": 200,
+   "seconds": 1.6,
+   "question": "Does ridge regression set weights to exactly zero?",
+   "answer": "No, ridge regression does not set weights exactly to zero. Lasso sets weights exactly to zero.",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    }
+   ],
+   "error": null,
+   "has_lasso": true
+  },
+  {
+   "run": 4,
+   "status": 200,
+   "seconds": 7.2,
+   "question": "Does ridge regression set weights to exactly zero?",
+   "answer": "No - the book says the opposite: according to Table 3.5.1, ridge regression does not set weights exactly to zero. Lasso sets weights exactly to zero.",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    }
+   ],
+   "error": null,
+   "has_lasso": true
+  },
+  {
+   "run": 5,
+   "status": 200,
+   "seconds": 1.3,
+   "question": "Does ridge regression set weights to exactly zero?",
+   "answer": "No - ridge regression rarely sets any weight exactly to zero, as shown in Table 3.5.1 and the text. Lasso sets weights exactly to zero.",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    },
+    {
+     "section": "3.5 Regularisation",
+     "page": 17,
+     "type": "text",
+     "label": ""
+    }
+   ],
+   "error": null,
+   "has_lasso": true
+  }
+ ]
+}

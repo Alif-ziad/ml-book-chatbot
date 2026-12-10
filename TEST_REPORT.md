@@ -25,12 +25,12 @@
   - **Source:** one returned source has the expected page **and** label on the same entry.
 - **Manual review.** Every answer was also read against its reference answer. These judgments are kept apart from the automatic ones, in `tests/*_manual.json`, and shown in the "Manual" column. TODO (Alif): the manual judgments were made by Claude Code during the fix round; check them yourself.
 - **Repeats.** Questions that failed before were asked 3 to 5 more times. Every attempt is kept, including failures.
-- **Offline tests:** `python -m pytest -q` runs 142 tests with a fake model: 135 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
+- **Offline tests:** `python -m pytest -q` runs 145 tests with a fake model: 138 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
   - the pages cited for page-spanning chunks, including an answer with facts from both pages;
   - calculator failures, very large numbers (also nested powers), percentages, very small results (never shown as 0) and rounding noise;
   - malformed model replies and provider replies, including braces that are not a valid placeholder;
   - excerpt numbers removed from the answer while intervals such as `[0, 1]` stay;
-  - the check on the added "true instead" sentence: 11 sentences on Table 3.5.1, and 24 on seven tables, of which 7 are judged wrongly and kept as `xfail`;
+  - the check on the added "true instead" sentence: 11 sentences on Table 3.5.1, and 24 on seven tables, of which 7 are judged wrongly and kept as `xfail`; a full sentence that adds only one new word is kept, a bare name is not;
   - index rebuilding after a figure description changes, and for broken caches (wrong vector width, values that are not numbers);
   - token counts over a corrected reply (also one that was not JSON) and the follow-up, and `/stats` with a cut-off log line;
   - the evaluator itself.
@@ -44,12 +44,36 @@
 | 10 Dec, evening | fix round, before `c7d11af` | Gemini | 41 questions twice, with repeats | see "Results after the fixes" |
 | 10 Dec, evening | `c7d11af` | Gemini | 10 calculations, then C9 three times | 13 of 13 |
 | 10 Dec, evening | `c7d11af` | Groq | stopped after A1 (quota) | 1 of 1 |
-| 11 Dec, about 0:40 | `1c72456` | Gemini | **all 41 questions: the latest full run** | 41 of 41 |
+| 11 Dec, about 0:40 | `1c72456` | Gemini | all 41 questions | 41 of 41 |
 | 11 Dec, about 2:30 | `aae2e79` | Gemini | 5 questions, then C9 three times | 6 of 8 |
 | 11 Dec, about 3:20 | `75772f7` | Groq | the four task examples and C9, then C9 three times | 7 of the 7 answered; then a quota error |
 | 11 Dec, about 3:25 | `75772f7` | Gemini | the sigmoid at z = −25 | 1 of 1 |
+| 11 Dec, 3:25-3:30 | `eb633a1` | Gemini | all 41 questions | 40 of 41 (A4 did not name lasso) |
+| 11 Dec, 3:34 | `ebb6396` | Gemini | A4 five times | 5 of 5 |
+| 11 Dec, 3:35-3:40 | `ebb6396` | Gemini | all 41 questions | 40 of 41 (B5 said "I don't know") |
+| 11 Dec, about 3:42 | `619a6f8` | Gemini | A4 and B5 five times each | 10 of 10 |
+| 11 Dec, 3:44-3:47 | `619a6f8` | Gemini | all 41 questions; Gemini's free daily quota ran out at the 26th | 25 of the 25 answered |
 
-The later commits change only a few things (listed below), so the full 41-question run was not repeated after `1c72456`.
+`619a6f8` is the submitted code. Its full run stopped at question 26 (C1) on Gemini's daily quota, so C1-C9 and N1-N7 were last asked on `ebb6396`. The only change between the two is the word-form check in "Full re-runs" below, which does not touch calculations or "I don't know".
+
+## Full re-runs (11 December 2026, 3:25-3:47)
+
+After the Codex fixes, all 41 questions were asked again over HTTP on Gemini. This found one bug in Claude Code's own earlier code, and a second, smaller one in the first fix.
+
+**Run on `eb633a1`: 40 of 41.** A4 ("Does ridge regression set weights to exactly zero?", a task example) answered "No, ridge regression does not set weights exactly to zero; according to Table 3.5.1, it rarely sets any weight exactly to zero." It did not name lasso. The follow-up call had worked and replied "Lasso sets weights exactly to zero.", and the cited table backs that sentence. But the rule for adding it asked for two words the answer did not already have. The answer already had "sets", "weight", "exactly" and "zero", so only "lasso" was new, and the sentence was dropped without a log line.
+
+**Fix 1 (`ebb6396`):** a full sentence (three or more content words) with one new word is enough. A bare "Lasso" is still not added. A sentence that is not added is now logged. A4 then named lasso in 5 of 5 answers (`tests/a4_after_fix_gemini.json`).
+
+**Run on `ebb6396`: 40 of 41.**
+- A4 was right but said lasso twice: "... whereas lasso does. Lasso regression sets weights exactly to zero." The only "new" word was "sets", because the answer had "set" (three letters, too short to count as a content word).
+- B5 ("Why does k-NN not need feature scaling?", a false premise) got "I don't know. The book does not cover this." The model itself set `in_book` to false, in one call; no code path was involved. B5 was right in the run before, and in 5 of 5 repeats after.
+- C2 and C9 were each corrected once; both answers were right.
+
+**Fix 2 (`619a6f8`):** words are compared by stem ("sets" = "set", "weights" = "weight") against every word of the answer. In 5 repeats of A4 lasso was named every time and never twice; B5 was right 5 of 5 (`tests/repeats_a4_b5_619a6f8_gemini.md`).
+
+**Run on `619a6f8`: the 25 questions answered were all right**, including A4 (the follow-up call added "Lasso sets weights exactly to zero.") and B5. At C1 Gemini returned its quota error, and the API passed it on as a clear 503 ("the free quota for this model is used up for now (try again in about 10 hours)").
+
+Files: `tests/results_full_eb633a1_gemini.md`, `tests/results_full_ebb6396_gemini.md`, `tests/results_full_619a6f8_gemini.md` and `tests/repeats_a4_b5_619a6f8_gemini.md`, with the judgments in their `_manual.json` files. Three new offline tests cover the two fixes: one fails on `eb633a1`, another on `ebb6396`.
 
 ## Codex audit of `ed89a46` (11 December 2026, about 3 AM)
 
@@ -67,7 +91,7 @@ Codex found one more problem: very small results were still shown as 0. The fix 
 
 Files: `tests/results_submission_check_groq.md` and `tests/results_submission_c9_repeats_groq.md`, with the judgments in their `_manual.json` files.
 
-**C9 over all of 11 December:** 8 answers (5 on Gemini, 3 on Groq), and every one needed a corrected reply. 7 had the right number, one of them with a garbled aside; 1 failed with a 503.
+**C9 over all of 11 December:** 10 answers (7 on Gemini, 3 on Groq), and every one needed a corrected reply. 9 had the right number, one of them with a garbled aside; 1 failed with a 503.
 
 ## Fourth audit (11 December 2026, early morning)
 
@@ -294,7 +318,7 @@ The two detail questions (N6, N7) are still refused, and C9 was correct in all 4
 ## Limits of this test
 
 - **The questions were written by us** (Claude Code drafted them; the four task examples are from the task). Questions from someone else may be harder.
-- **The full 41-question run was on Gemini flash-lite only**, with commit `1c72456`. Groq, the demo model, ran out of free quota on 10 December. With commit `75772f7` it answered the four task examples and C9 three times before its quota ran out again. The later commits were checked with the offline tests and these small live runs, not with a new full run.
+- **The full 41-question runs were on Gemini flash-lite only**: `1c72456`, `eb633a1` and `ebb6396` in full, and the submitted `619a6f8` up to question 25, when Gemini's free daily quota ran out. Groq, the demo model, ran out of free quota on 10 December. With commit `75772f7` it answered the four task examples and C9 three times before its quota ran out again. Groq was not used for the later runs, to keep its quota for the demo.
 - **Answers vary between runs** even at temperature 0. That is why the repeats are reported with every attempt.
 - **The manual review was done by an AI assistant**, not by a second person.
-- **After the third audit only 8 answers were asked live** (5 questions and 3 repeats). The reasons the full run was not repeated are under "Third audit" above.
+- **Between `1c72456` and `eb633a1` no full run was made**, only small live runs (the reasons are under "Third audit" above). The full re-runs then found the A4 bug described under "Full re-runs".

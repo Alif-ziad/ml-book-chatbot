@@ -59,7 +59,7 @@ A text chunk that runs over a page break also has `"extra": {"page_starts": [[33
 |---|---|
 | `in_book` | required, a real boolean |
 | `answer` | text; must not be empty when `in_book` is true |
-| `true_instead` | text, default empty; added to the answer only if it is new and supported by the cited excerpts |
+| `true_instead` | text, default empty; added to the answer only if it is a full sentence (three or more content words) with at least one word the answer lacks, and supported by the cited excerpts |
 | `calculations` | list of `{name, expression, unit}`; every expression must evaluate; every `{name}` in the answer must have one |
 | `used` | list of excerpt numbers or `{excerpt, page}` objects; at least one must be a real excerpt (1 to 6) |
 

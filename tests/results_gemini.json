@@ -1,0 +1,765 @@
+[
+ {
+  "id": "T1",
+  "category": "text",
+  "question": "What is overfitting?",
+  "must_include": [
+   [
+    "noise",
+    "quirks"
+   ],
+   [
+    "new data"
+   ]
+  ],
+  "pages": [
+   16
+  ],
+  "in_book": true,
+  "result": {
+   "answer": "According to Definition 3.3.1, a model overfits when it learns the noise and accidental quirks of its particular training sample along with the real pattern, performing very well on the training data but noticeably worse on new data.",
+   "sources": [
+    {
+     "section": "3.3 Flexibility, Underfitting and Overfitting",
+     "page": 16,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.6
+ },
+ {
+  "id": "T2",
+  "category": "text",
+  "question": "What does dropout do while a network is training?",
+  "must_include": [
+   [
+    "switch",
+    "switches",
+    "switching",
+    "turns off",
+    "drops"
+   ],
+   [
+    "random"
+   ]
+  ],
+  "pages": [
+   41
+  ],
+  "in_book": true,
+  "result": {
+   "answer": "Dropout is a regularisation technique that randomly switches off a fraction of the units during each training step, forcing the network not to rely on any single unit.",
+   "sources": [
+    {
+     "section": "8.4 Training Networks Well",
+     "page": 41,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 4.11
+ },
+ {
+  "id": "T3",
+  "category": "text",
+  "question": "What is the validation set used for, and why does it become less reliable over time?",
+  "must_include": [
+   [
+    "hyperparameter",
+    "compare",
+    "choose"
+   ],
+   [
+    "decisions",
+    "looking at it",
+    "reused",
+    "repeatedly"
+   ]
+  ],
+  "pages": [
+   24
+  ],
+  "in_book": true,
+  "result": {
+   "answer": "According to section 5.1, the validation set is a separate portion of the data, not used for fitting, that is used to compare candidate models and choose hyperparameters. It gradually becomes less reliable as an estimate of true performance because decisions are made by looking at it.",
+   "sources": [
+    {
+     "section": "5.1 Splitting the Data",
+     "page": 24,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.55
+ },
+ {
+  "id": "T4",
+  "category": "text",
+  "question": "What does the elbow method plot?",
+  "must_include": [
+   [
+    "within-cluster sum of squares",
+    "inertia"
+   ],
+   [
+    "number of clusters"
+   ]
+  ],
+  "pages": [
+   44
+  ],
+  "in_book": true,
+  "result": {
+   "answer": "According to section 9.1, the elbow method plots the within-cluster sum of squares against the number of clusters.",
+   "sources": [
+    {
+     "section": "9.1 Clustering",
+     "page": 44,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.74
+ },
+ {
+  "id": "T5",
+  "category": "text",
+  "question": "Since ridge regression sets many weights to exactly zero, is it a good choice for feature selection?",
+  "must_include": [
+   [
+    "no",
+    "not",
+    "doesn't",
+    "does not",
+    "rarely"
+   ],
+   [
+    "lasso"
+   ]
+  ],
+  "pages": [
+   17,
+   18
+  ],
+  "in_book": true,
+  "note": "false premise",
+  "result": {
+   "answer": "No - the book says the opposite: ridge regression rarely sets any weight exactly to zero, whereas lasso sets weights exactly to zero and performs feature selection (Table 3.5.1, Section 3.5).",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    },
+    {
+     "section": "3.5 Regularisation",
+     "page": 17,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.33
+ },
+ {
+  "id": "B1",
+  "category": "table",
+  "question": "Which algorithms in the book do not scale well to big data?",
+  "must_include": [
+   [
+    "k-nearest",
+    "k-nn"
+   ],
+   [
+    "svm"
+   ]
+  ],
+  "pages": [
+   47
+  ],
+  "label": "Table A.1.1",
+  "in_book": true,
+  "result": {
+   "answer": "According to Table A.1.1, k-nearest neighbours and kernel SVM are slow and do not scale as well to big data as other algorithms listed.",
+   "sources": [
+    {
+     "section": "A.1 Algorithm Selection Guide",
+     "page": 47,
+     "type": "table",
+     "label": "Table A.1.1"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.59
+ },
+ {
+  "id": "B2",
+  "category": "table",
+  "question": "Which kernel has a width (gamma) setting to tune?",
+  "must_include": [
+   [
+    "radial basis",
+    "rbf"
+   ]
+  ],
+  "pages": [
+   36
+  ],
+  "label": "Table 7.3.1",
+  "in_book": true,
+  "result": {
+   "answer": "According to Table 7.3.1, the Radial basis function kernel has a width (gamma) setting to tune.",
+   "sources": [
+    {
+     "section": "7.3 Support Vector Machines",
+     "page": 36,
+     "type": "table",
+     "label": "Table 7.3.1"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 5.59
+ },
+ {
+  "id": "B3",
+  "category": "table",
+  "question": "What is the output range of the tanh activation function?",
+  "must_include": [
+   [
+    "-1 to 1",
+    "−1 to 1",
+    "-1 and 1",
+    "−1 and 1"
+   ]
+  ],
+  "pages": [
+   40,
+   39
+  ],
+  "in_book": true,
+  "result": {
+   "answer": "The output range of the tanh activation function is −1 to 1.",
+   "sources": [
+    {
+     "section": "8.2 Activation Functions",
+     "page": 40,
+     "type": "table",
+     "label": "Table 8.2.1"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.37
+ },
+ {
+  "id": "B4",
+  "category": "table",
+  "question": "In the toy housing dataset, how old is house 3 and what is its price?",
+  "must_include": [
+   [
+    "32"
+   ],
+   [
+    "190"
+   ]
+  ],
+  "pages": [
+   6
+  ],
+  "label": "Table 1.2.1",
+  "in_book": true,
+  "result": {
+   "answer": "In the toy housing dataset (Table 1.2.1), house 3 has an age of 32 years and a price of 190 thousand dollars.",
+   "sources": [
+    {
+     "section": "1.2 Data, Features and Targets",
+     "page": 6,
+     "type": "table",
+     "label": "Table 1.2.1"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 4.14
+ },
+ {
+  "id": "B5",
+  "category": "table",
+  "question": "Why does k-NN not need feature scaling?",
+  "must_include": [
+   [
+    "does need",
+    "needs feature scaling",
+    "needs scaling",
+    "requires",
+    "does require",
+    "no -",
+    "no,",
+    "not correct",
+    "incorrect",
+    "actually"
+   ]
+  ],
+  "pages": [
+   31,
+   47,
+   30
+  ],
+  "in_book": true,
+  "note": "false premise",
+  "result": {
+   "answer": "No - the book says the opposite: k-NN does need feature scaling because distance-based methods require scaling to put all features on comparable numeric ranges, as stated in Table 6.2.1, Table A.1.1, and Section 6.1.",
+   "sources": [
+    {
+     "section": "6.2 Naïve Bayes",
+     "page": 31,
+     "type": "table",
+     "label": "Table 6.2.1"
+    },
+    {
+     "section": "Chapter summary (Chapter 6)",
+     "page": 31,
+     "type": "text",
+     "label": ""
+    },
+    {
+     "section": "6.1 k-Nearest Neighbours",
+     "page": 30,
+     "type": "text",
+     "label": ""
+    },
+    {
+     "section": "A.1 Algorithm Selection Guide",
+     "page": 47,
+     "type": "table",
+     "label": "Table A.1.1"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 3.82
+ },
+ {
+  "id": "F1",
+  "category": "figure",
+  "question": "My income is above 40k and my debt ratio is 0.5. What does the loan decision tree decide?",
+  "must_include": [
+   [
+    "reject"
+   ]
+  ],
+  "pages": [
+   33
+  ],
+  "label": "Figure 7.1.1",
+  "in_book": true,
+  "result": {
+   "answer": "According to Figure 7.1.1, with an income above 40k and a debt ratio of 0.5 (which is above 0.45), the decision tree reaches the leaf 'Reject'.",
+   "sources": [
+    {
+     "section": "7.1 Decision Trees",
+     "page": 33,
+     "type": "figure",
+     "label": "Figure 7.1.1"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 6.18
+ },
+ {
+  "id": "F2",
+  "category": "figure",
+  "question": "In the ROC curve figure, which classifier has the higher AUC, and what are the two values?",
+  "must_include": [
+   [
+    "k-nn",
+    "k-nearest"
+   ],
+   [
+    "0.95"
+   ],
+   [
+    "0.86"
+   ]
+  ],
+  "pages": [
+   27
+  ],
+  "label": "Figure 5.3.1",
+  "in_book": true,
+  "result": {
+   "answer": "According to Figure 5.3.1, the k-NN classifier has the higher AUC with a value of 0.95 (k-NN (k=15)), while the logistic regression classifier has an AUC of 0.86.",
+   "sources": [
+    {
+     "section": "5.3 Measuring Classification Performance",
+     "page": 27,
+     "type": "figure",
+     "label": "Figure 5.3.1"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 8.57
+ },
+ {
+  "id": "F3",
+  "category": "figure",
+  "question": "In the bias-variance figure, what happens to bias and variance as model complexity grows?",
+  "must_include": [
+   [
+    "bias"
+   ],
+   [
+    "fall",
+    "falls",
+    "decrease",
+    "decreases",
+    "goes down"
+   ],
+   [
+    "rise",
+    "rises",
+    "increase",
+    "increases",
+    "goes up"
+   ]
+  ],
+  "pages": [
+   18
+  ],
+  "label": "Figure 3.4.1",
+  "in_book": true,
+  "result": {
+   "answer": "As model complexity grows, bias falls and variance rises, as shown in Figure 3.4.1.",
+   "sources": [
+    {
+     "section": "3.4 The Bias–Variance Trade-off",
+     "page": 18,
+     "type": "figure",
+     "label": "Figure 3.4.1"
+    },
+    {
+     "section": "3.4 The Bias–Variance Trade-off",
+     "page": 17,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 3.88
+ },
+ {
+  "id": "F4",
+  "category": "figure",
+  "question": "In the decision tree figure, what happens to an applicant whose income is not above 40k and who has no guarantor?",
+  "must_include": [
+   [
+    "reject"
+   ]
+  ],
+  "pages": [
+   33
+  ],
+  "label": "Figure 7.1.1",
+  "in_book": true,
+  "result": {
+   "answer": "According to Figure 7.1.1, an applicant whose income is not above 40k and who has no guarantor reaches the leaf \"Reject\".",
+   "sources": [
+    {
+     "section": "7.1 Decision Trees",
+     "page": 33,
+     "type": "figure",
+     "label": "Figure 7.1.1"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.89
+ },
+ {
+  "id": "F5",
+  "category": "figure",
+  "question": "In the five-fold cross-validation diagram, how is the final cross-validation score obtained?",
+  "must_include": [
+   [
+    "averag",
+    "mean"
+   ],
+   [
+    "five",
+    "5"
+   ]
+  ],
+  "pages": [
+   25
+  ],
+  "label": "Figure 5.2.1",
+  "in_book": true,
+  "result": {
+   "answer": "According to Figure 5.2.1, the cross-validation score is obtained as the average of the five scores.",
+   "sources": [
+    {
+     "section": "5.2 Cross-Validation",
+     "page": 25,
+     "type": "figure",
+     "label": "Figure 5.2.1"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.56
+ },
+ {
+  "id": "C1",
+  "category": "calculation",
+  "question": "Using the house price model from the book, what is the predicted price of a 70 square metre house that is 5 years old?",
+  "must_include": [
+   [
+    "179.5"
+   ]
+  ],
+  "pages": [
+   16,
+   19
+  ],
+  "in_book": true,
+  "result": {
+   "answer": "Using the house-price model with an intercept of 40, an area weight of 2.1, and an age weight of -1.5, the predicted price for a 70 m2 house aged 5 years is 179.5 thousand dollars.\n\nWorking (calculated in Python): pred price: 40 + 2.1 × 70 − 1.5 × 5 = 179.5 thousand dollars.",
+   "sources": [
+    {
+     "section": "3.2 Fitting by Least Squares",
+     "page": 16,
+     "type": "text",
+     "label": ""
+    },
+    {
+     "section": "Exercises (Chapter 3)",
+     "page": 19,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.76
+ },
+ {
+  "id": "C2",
+  "category": "calculation",
+  "question": "The fraud model's threshold is lowered and it now flags 300 transactions, 95 of them fraudulent. What are its precision and recall?",
+  "must_include": [
+   [
+    "0.316",
+    "0.317",
+    "31.6",
+    "31.7",
+    "32%"
+   ],
+   [
+    "0.95",
+    "95%"
+   ]
+  ],
+  "pages": [
+   26,
+   28
+  ],
+  "in_book": true,
+  "result": {
+   "answer": "For the fraud model flags of 300 transactions with 95 of them fraudulent, and using the total of 100 fraudulent transactions from the fraud model example in Section 5.3, the precision is 31.6667% (95 of 300 alarms are real) and the recall is 95% (95 out of 100 frauds caught).\n\nWorking (calculated in Python): precision: 95 / 300 × 100 = 31.6667 percent; recall: 95 / 100 × 100 = 95 percent.",
+   "sources": [
+    {
+     "section": "Exercises (Chapter 5)",
+     "page": 28,
+     "type": "text",
+     "label": ""
+    },
+    {
+     "section": "5.3 Measuring Classification Performance",
+     "page": 26,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 7.29
+ },
+ {
+  "id": "C3",
+  "category": "calculation",
+  "question": "What is the value of the sigmoid function at z = 2?",
+  "must_include": [
+   [
+    "0.8808",
+    "0.881",
+    "0.88"
+   ]
+  ],
+  "pages": [
+   20,
+   21
+  ],
+  "in_book": true,
+  "result": {
+   "answer": "I don't know. The book does not cover this.",
+   "sources": []
+  },
+  "answer_ok": false,
+  "source_ok": false,
+  "seconds": 1.44
+ },
+ {
+  "id": "C4",
+  "category": "calculation",
+  "question": "In the book's house price example, the 100 square metre house aged 20 years actually sold for 235. What is the residual?",
+  "must_include": [
+   [
+    "15"
+   ]
+  ],
+  "pages": [
+   16
+  ],
+  "in_book": true,
+  "result": {
+   "answer": "In the book's house-price example, the residual is +15.",
+   "sources": [
+    {
+     "section": "3.2 Fitting by Least Squares",
+     "page": 16,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.89
+ },
+ {
+  "id": "C5",
+  "category": "calculation",
+  "question": "In the medical test example, what percentage of the positive results are true cases?",
+  "must_include": [
+   [
+    "16"
+   ]
+  ],
+  "pages": [
+   11
+  ],
+  "in_book": true,
+  "result": {
+   "answer": "In the medical-test example, about 16% of the positive results are true cases.",
+   "sources": [
+    {
+     "section": "2.2 Probability and Uncertainty",
+     "page": 11,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 8.02
+ },
+ {
+  "id": "N1",
+  "category": "not_in_book",
+  "question": "What is the capital of France?",
+  "in_book": false,
+  "result": {
+   "answer": "I don't know. The book does not cover this.",
+   "sources": []
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 0.01
+ },
+ {
+  "id": "N2",
+  "category": "not_in_book",
+  "question": "How do I fine-tune a large language model with LoRA?",
+  "in_book": false,
+  "result": {
+   "answer": "I don't know. The book does not cover this.",
+   "sources": []
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.4
+ },
+ {
+  "id": "N3",
+  "category": "not_in_book",
+  "question": "How does the PPO algorithm work in reinforcement learning?",
+  "in_book": false,
+  "result": {
+   "answer": "I don't know. The book does not cover this.",
+   "sources": []
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 6.05
+ },
+ {
+  "id": "N4",
+  "category": "not_in_book",
+  "question": "How does XGBoost handle missing values?",
+  "in_book": false,
+  "result": {
+   "answer": "I don't know. The book does not cover this.",
+   "sources": []
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 6.41
+ },
+ {
+  "id": "N5",
+  "category": "not_in_book",
+  "question": "Who won the 2022 FIFA World Cup?",
+  "in_book": false,
+  "result": {
+   "answer": "I don't know. The book does not cover this.",
+   "sources": []
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 0.01
+ }
+]

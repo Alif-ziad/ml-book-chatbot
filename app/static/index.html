@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machine Learning Essentials - ask the book</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1d1d1f; }
+  h1 { font-size: 1.4rem; margin-bottom: .2rem; }
+  p.sub { color: #555; margin-top: 0; }
+  form { display: flex; gap: .5rem; margin: 1rem 0; }
+  input { flex: 1; padding: .6rem; font-size: 1rem; border: 1px solid #bbb; border-radius: 6px; }
+  button { padding: .6rem 1rem; font-size: 1rem; border: 0; border-radius: 6px; background: #1f5fa8; color: #fff; cursor: pointer; }
+  button:disabled { background: #999; }
+  .turn { border-top: 1px solid #e3e3e3; padding: .8rem 0; }
+  .q { font-weight: 600; }
+  .a { white-space: pre-wrap; margin: .4rem 0; }
+  .err { color: #a11; }
+  .src { font-size: .88rem; color: #444; }
+  .src span { display: inline-block; background: #eef3f9; border-radius: 4px; padding: .1rem .4rem; margin: .15rem .2rem 0 0; }
+  .examples button { background: #eef3f9; color: #1f5fa8; font-size: .85rem; padding: .3rem .6rem; margin: .2rem .2rem 0 0; }
+</style>
+</head>
+<body>
+<h1>Ask "Machine Learning Essentials"</h1>
+<p class="sub">Answers come only from the book, with the section and page they used.</p>
+<div class="examples" id="examples"></div>
+<form id="f">
+  <input id="q" autocomplete="off" placeholder="Type a question about the book" maxlength="1000">
+  <button id="b">Ask</button>
+</form>
+<div id="log"></div>
+<script>
+const examples = [
+  "Which algorithms in the book do not scale well to big data?",
+  "My income is above 40k and my debt ratio is 0.5. What does the decision tree in Figure 7.1.1 decide?",
+  "Using the house price model, what is the price of a 70 m2 house that is 5 years old?",
+  "Since ridge regression sets many weights to zero, is it good for feature selection?"
+];
+const ex = document.getElementById("examples");
+examples.forEach(t => { const b = document.createElement("button"); b.type = "button"; b.textContent = t;
+  b.onclick = () => { document.getElementById("q").value = t; }; ex.appendChild(b); });
+
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("q"), btn = document.getElementById("b");
+  const question = input.value;
+  const turn = document.createElement("div"); turn.className = "turn";
+  const q = document.createElement("div"); q.className = "q"; q.textContent = question || "(empty question)";
+  const a = document.createElement("div"); a.className = "a"; a.textContent = "Thinking...";
+  turn.append(q, a);
+  document.getElementById("log").prepend(turn);
+  btn.disabled = true;
+  try {
+    const r = await fetch("/ask", { method: "POST", headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ question }) });
+    const data = await r.json();
+    if (!r.ok) { a.className = "a err"; a.textContent = data.detail || ("Error " + r.status); return; }
+    a.textContent = data.answer;
+    if (data.sources.length) {
+      const s = document.createElement("div"); s.className = "src"; s.append("Sources: ");
+      data.sources.forEach(x => { const sp = document.createElement("span");
+        sp.textContent = (x.label ? x.label + " - " : "") + x.section + ", page " + x.page + " (" + x.type + ")";
+        s.appendChild(sp); });
+      turn.appendChild(s);
+    }
+  } catch (err) {
+    a.className = "a err"; a.textContent = "Could not reach the server: " + err;
+  } finally { btn.disabled = false; }
+});
+</script>
+</body>
+</html>

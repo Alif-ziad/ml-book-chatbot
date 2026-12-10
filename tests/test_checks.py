@@ -467,6 +467,29 @@ def test_a_no_answer_from_a_table_gets_the_alternative_from_a_follow_up(api):
 
 
 @needs_book
+def test_alternative_is_added_when_only_the_method_name_is_new(api):
+    """The live run of 11 Dec (Gemini, eb633a1): the answer already said "rarely sets any weight exactly to
+    zero", so "Lasso sets weights exactly to zero." added only one new word and was dropped; A4 lost lasso."""
+    first = lambda u: {"in_book": True, "answer": "No, ridge regression does not set weights exactly to zero; according "
+                       "to Table 3.5.1, it rarely sets any weight exactly to zero.", "true_instead": "",
+                       "calculations": [], "used": [_table_excerpt(u, "Table 3.5.1")]}
+    r = api(first, {"true_instead": "Lasso sets weights exactly to zero."}).post(
+        "/ask", json={"question": "Does ridge regression set weights to exactly zero?"})
+    assert r.status_code == 200 and r.json()["answer"].endswith("rarely sets any weight exactly to zero. "
+                                                                "Lasso sets weights exactly to zero.")
+
+
+@needs_book
+def test_a_bare_name_or_a_repeat_is_not_added(api):
+    first = lambda u: {"in_book": True, "answer": "No, ridge regression does not set weights exactly to zero.",
+                       "true_instead": "", "calculations": [], "used": [_table_excerpt(u, "Table 3.5.1")]}
+    for follow in ("Lasso", "Ridge regression does not set weights exactly to zero."):
+        r = api(first, {"true_instead": follow}).post(
+            "/ask", json={"question": "Does ridge regression set weights to exactly zero?"})
+        assert r.json()["answer"] == "No, ridge regression does not set weights exactly to zero."
+
+
+@needs_book
 def test_follow_up_that_the_excerpts_do_not_support_is_dropped(api):
     first = lambda u: {"in_book": True, "answer": "No, ridge regression does not set weights exactly to zero.",
                        "true_instead": "", "calculations": [], "used": [_table_excerpt(u, "Table 3.5.1")]}

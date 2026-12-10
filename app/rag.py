@@ -365,10 +365,15 @@ def _build_answer(reply: Reply, hits: list[Hit]) -> dict:
 
     extra = plain_text(reply.true_instead).strip()
     if extra:
-        new_words = _content_words(extra) - _content_words(answer)
-        if len(new_words) >= 2 and _supported(extra, hits_used):  # says something new, and the cited excerpts back it
+        words = _content_words(extra)
+        # added when it is a full sentence (not a bare name such as "Lasso"), says at least one thing the answer
+        # does not (one new word is enough: "Lasso sets weights exactly to zero." after an answer that already
+        # says "rarely sets any weight exactly to zero"), and the cited excerpts back it
+        if len(words) < 3 or not words - _content_words(answer):
+            log.info("true_instead not added (a bare name, or nothing new): %s", extra)
+        elif _supported(extra, hits_used):
             answer = answer.rstrip() + " " + extra[0].upper() + extra[1:] + ("" if extra.endswith(".") else ".")
-        elif len(new_words) >= 2:
+        else:
             log.info("true_instead dropped: not supported by the cited excerpts: %s", extra)
 
     answer = _calculate(_strip_excerpt_numbers(answer, len(hits)), reply.calculations)

@@ -59,7 +59,7 @@ docker run -p 8000:8000 --env-file .env -v "${PWD}/data/Machine_Learning_Essenti
 ```
 
 **Tests:**
-- `python -m pytest -q` runs 83 tests (`tests/test_app.py`, `tests/test_checks.py`) with no API key: the model is replaced by a fake. The first run needs the internet once, to download the 65 MB embedding model.
+- `python -m pytest -q` runs 86 tests (`tests/test_app.py`, `tests/test_checks.py`) with no API key: the model is replaced by a fake. The first run needs the internet once, to download the 65 MB embedding model.
 - `python scripts/evaluate.py --out results_mine` runs the 41 test questions against the real model and writes `tests/results_mine.md`. Add `--via-http http://127.0.0.1:8000` to test a running server, `--only C2,C3 --repeat 5` to repeat questions (every attempt is kept), and `--resume` to continue a run that stopped on a quota error. Results are saved after every question.
 - Saved runs: `tests/results_groq.md` and `tests/results_gemini.md` (10 Dec, the first 25 questions, before the fixes); `tests/results_after_fixes_gemini*.md`, `tests/repeats_after_fixes_gemini*.md` and `tests/final_*_gemini.md` (after the fixes); `tests/results_after_fixes_groq.md` (stopped after one question when Groq's free daily quota ran out). See `TEST_REPORT.md`.
 
@@ -125,7 +125,8 @@ A calculation that fails (division by zero, sqrt of a negative number, overflow,
 
 In the tests, check 1 rarely triggers: most off-topic questions still score above 0.45, so in practice the model's `in_book` decides.
 
-The model is also told to correct a false premise first, and to fill a field `true_instead` with what the book says is true instead. That sentence is added to the answer only if it says something new and most of its words appear in the excerpts the model cited. If an answer starts with "No", cites a table and names nothing that does have the property, the model gets one short follow-up question ("what in these excerpts does have it?"), and the reply goes through the same support check. Example: "No, ridge regression does not set weights to exactly zero. Lasso sets weights exactly to zero."
+The model is also told to correct a false premise first, and to fill a field `true_instead` with what the book says is true instead. That sentence is added to the answer only if it says something new and most of its words appear in the excerpts the model cited. Example (Gemini, which filled the field itself): "No, ridge regression does not set weights to exactly zero. Lasso sets weights exactly to zero."
+If an answer starts with "No", cites a table and leaves the field empty, the model gets one short follow-up question ("what in these excerpts does have it?"), and the reply goes through the same support check. In the live tests this follow-up ran only once, on Groq, and that extra call hit Groq's free quota, so the answer had no alternative. The follow-up is covered by offline tests with a fake model, not yet by a live run that succeeded.
 
 **Checking the model's reply.** Valid JSON is not enough. The reply is checked against a pydantic schema (`in_book` must be a real true/false, `used` a list of excerpt numbers, `calculations` a list of name/expression objects). An answer from the book must cite at least one excerpt that the model was actually given; there is no fallback that cites excerpt 1. A reply that fails a check is sent back once with the reason; a second failure gives a clear 503.
 

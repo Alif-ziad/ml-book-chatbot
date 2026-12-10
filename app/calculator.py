@@ -57,7 +57,10 @@ def evaluate(expr: str) -> float:
         raise CalcError(f"not defined for these numbers ({e})") from e
     if isinstance(value, complex) or not isinstance(value, (int, float)):
         raise CalcError("the result is not a real number")
-    value = float(value)
+    try:
+        value = float(value)   # a whole number such as 99999**99 is too large for a float
+    except OverflowError as e:
+        raise CalcError("the number is too large") from e
     if not math.isfinite(value):
         raise CalcError("the result is not a finite number")
     return value

@@ -25,7 +25,7 @@
   - **Source:** one returned source has the expected page **and** label on the same entry.
 - **Manual review.** Every answer was also read against its reference answer. These judgments are kept apart from the automatic ones, in `tests/*_manual.json`, and shown in the "Manual" column. TODO (Alif): the manual judgments were made by Claude Code during the fix round; check them yourself.
 - **Repeats.** Questions that failed before were asked 3 to 5 more times. Every attempt is kept, including failures.
-- **Offline tests:** `python -m pytest -q` runs 83 tests with a fake model. They cover:
+- **Offline tests:** `python -m pytest -q` runs 86 tests with a fake model. They cover:
   - the pages cited for page-spanning chunks;
   - calculator failures;
   - malformed model replies and provider replies;
@@ -172,6 +172,9 @@ The two detail questions (N6, N7) are still refused, and C9 was correct in all 4
 
 - **Boundary of the loan tree.** In run 1, "debt ratio of exactly 0.45" was treated as above 0.45, so the answer was Reject. The prompt now says "above 0.45" means strictly greater. Since then, D3 was right in 4 of 4 attempts.
 - **"No" without the alternative.** "Does ridge regression set weights to exactly zero?" was sometimes answered only "No". A "No" answer that cites a table but names nothing that does have the property now gets one short follow-up question to the model. The reply is added only if the cited excerpts support it.
+  - **How often it ran:** in 146 live answers after the fixes (Gemini and Groq), the follow-up ran once. Gemini's 10 lasso answers came from the model filling `true_instead` itself.
+  - **The one time it ran:** in the second audit (Groq, 10 December, late night), Groq left the field empty, and the follow-up call hit Groq's free quota. The answer was "No, ridge regression does not set weights exactly to zero ..." without lasso. So on Groq this example depends on having quota for the extra call.
+- **A very large whole-number result gave HTTP 500.** Found in the second audit: a calculation such as `99999**99` raised an error outside the calculator's checks. It is now a calculation error, which goes through the same correction and 503 path; two tests cover it.
 - **Calculations the calculator refuses.**
   - **What happened:** the model wrote `round(...)` or a variable name (`ill * 0.95`).
   - **What the API did:** no number was invented. The model was asked once more, and on a second failure the API returned a clear 503.

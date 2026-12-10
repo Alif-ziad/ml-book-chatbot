@@ -30,6 +30,7 @@ def test_calculator_good_expressions(expr, value):
 
 
 @pytest.mark.parametrize("bad", ["sqrt(-1)", "log(0)", "1/0", "exp(1000)", "1e309", "(-1)**0.5", "10.0**100 * 1e300",
+                                 "99999**99", "(10**100)**100",
                                  "round(1.234,2)", "max(1,2)", "min(1, 2)", "sqrt(4, 2)", "True + 1", "1,2"])
 def test_calculator_failures_are_calc_errors(bad):
     with pytest.raises(calculator.CalcError):
@@ -103,6 +104,7 @@ Q = {"question": "Which algorithms are slow to scale to big data?"}
     {"in_book": True, "answer": "It is {r}.", "used": [1], "calculations": [{"name": "r", "expression": "sqrt(-1)"}]},
     {"in_book": True, "answer": "It is {r}.", "used": [1], "calculations": [{"name": "r", "expression": "exp(1000)"}]},
     {"in_book": True, "answer": "It is {r}.", "used": [1], "calculations": [{"name": "r", "expression": "1/0"}]},
+    {"in_book": True, "answer": "It is {r}.", "used": [1], "calculations": [{"name": "r", "expression": "99999**99"}]},
 ])
 def test_malformed_replies_give_a_controlled_503(api, bad):
     client = api(bad)

@@ -24,6 +24,7 @@
 | Claude Code, full re-run (11 Dec) | All 41 questions on Gemini with `eb633a1`: 40 of 41. A4 lost its lasso sentence to a rule from an earlier fix; fixed in `ebb6396` with two new offline tests, then A4 five more times and all 41 questions again. |
 | Claude Code, wording pass (11 Dec) | Edited `README.md`, `ARCHITECTURE.md`, `TEST_REPORT.md` and this file for plainer wording, following Wikipedia's "Signs of AI writing" list: bold labels removed, label lines turned into headings, some list items rewritten as sentences. No facts, numbers, results or TODO notes were changed. |
 | Codex, audit of `feabbe1` (11 Dec) | Found no new code problem. Found that `TEST_REPORT.md` still named `619a6f8` as the code of the last live runs and said A4, B5 and C9 got Groq's quota message, when only A4 was asked. Claude Code corrected the report and the README sentence. |
+| Claude Code, Groq check (11 Dec) | Ran A4, B5 and C9 on Groq with `ed1a239`: B5 right, A4 without lasso, C9 a quota error. Found that the support check dropped a true sentence taken from an excerpt the answer had not cited; fixed in `19a3e24` with two tests. |
 | TODO (Alif): any other tool (ChatGPT, Copilot, ...) or "none" | |
 
 ## Which parts AI wrote, and which I wrote or changed
@@ -89,5 +90,9 @@ Claude Code's fix in `75772f7` hid float noise by setting any sum or difference 
 ### Mistake found by Codex's audit of `1eddc8d`
 
 The decimal fix itself was incomplete. Claude Code read each number back from the float that Python's parser had already made of it, so digits beyond a float's precision were lost before the decimal arithmetic started, while the docs said every number was used exactly as written. Also, README called the interrupted fourth run a full run on the submitted code. Fixed in `ed1a239` and the docs.
+
+### Mistake found by the Groq check of A4, B5 and C9 (11 Dec)
+
+The support check Claude Code wrote compared an added sentence only with the excerpts the answer cited. On Groq, A4's follow-up gave a true sentence quoted from an excerpt the model was shown but the answer did not cite, and the check dropped it, so A4 again did not name lasso. Fixed in `19a3e24`: one more excerpt may back the sentence, and it is then cited.
 
 TODO (Alif): if you caught a different mistake yourself while testing (a wrong answer, a wrong page), it is better to describe that one.

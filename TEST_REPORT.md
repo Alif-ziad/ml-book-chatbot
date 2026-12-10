@@ -25,12 +25,12 @@
   - that one returned source has the expected page and label on the same entry.
 - Every answer was also read against its reference answer. These judgments are kept apart from the automatic ones, in `tests/*_manual.json`, and shown in the "Manual" column. TODO (Alif): the manual judgments were made by Claude Code during the fix round; check them yourself.
 - Questions that failed before were asked 3 to 5 more times. Every attempt is kept, including failures.
-- `python -m pytest -q` runs 151 offline tests with a fake model: 144 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
+- `python -m pytest -q` runs 153 offline tests with a fake model: 146 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
   - the pages cited for page-spanning chunks, including an answer with facts from both pages;
   - calculator failures, very large numbers (also nested powers), percentages, very small results (never shown as 0), small real differences (never set to 0) and numbers with more digits than a float holds;
   - malformed model replies and provider replies, including braces that are not a valid placeholder;
   - excerpt numbers removed from the answer while intervals such as `[0, 1]` stay;
-  - the check on the added "true instead" sentence: 11 sentences on Table 3.5.1, and 24 on seven tables, of which 7 are judged wrongly and kept as `xfail`; a full sentence that adds only one new word is kept, a bare name is not;
+  - the check on the added "true instead" sentence: 11 sentences on Table 3.5.1, and 24 on seven tables, of which 7 are judged wrongly and kept as `xfail`; a full sentence that adds only one new word is kept, a bare name is not; a true sentence backed by one excerpt the answer did not cite is kept and that excerpt cited, unless a table the model was shown contradicts it;
   - index rebuilding after a figure description changes, and for broken caches (wrong vector width, values that are not numbers);
   - token counts over a corrected reply (also one that was not JSON) and the follow-up, and `/stats` with a cut-off log line;
   - the evaluator itself.
@@ -54,8 +54,21 @@
 | 11 Dec, about 3:42 | `619a6f8` | Gemini | A4 and B5 five times each | 10 of 10 |
 | 11 Dec, 3:44-3:47 | `619a6f8` | Gemini | all 41 questions; Gemini's free daily quota ran out at the 26th | 25 of the 25 answered |
 | 11 Dec, 4:35-4:36 | `ed1a239` | Groq | planned A1-A4, B5 and C9; asked A1-A4; Groq's daily token quota ran out at A4, so B5 and C9 were not asked | A1-A3 right; A4 got a quota error (not a completed run) |
+| 11 Dec, 5:09-5:10 | `ed1a239` | Groq | A4, B5 and C9; Groq's quota ran out at C9 | B5 right; A4 without lasso (cause fixed in `19a3e24`); C9 got a quota error |
 
-The current code is `ed1a239`. Its only live run is the Groq run in the last row: A1-A3 were right, A4 got Groq's quota error, and B5 and C9 were not asked. There is no full 41-question run of the current code. The last full-suite attempt was on Gemini with `619a6f8`. It stopped at question 26 (C1) on Gemini's daily quota, so C1-C9 and N1-N7 were last asked on `ebb6396`. The only change between `ebb6396` and `619a6f8` is the word-form check in "Full re-runs" below, which does not touch calculations or "I don't know". `ed1a239` differs from `619a6f8` only in the calculator (see "Codex audit of `f30b8f2`" and "Codex audit of `1eddc8d`"), which was otherwise checked offline: all 199 worked calculations in the saved answers (197 from earlier runs and 2 from the Groq run) show the same numbers with it.
+The current code is `19a3e24`. It differs from `ed1a239` only in when an added "true instead" sentence is accepted (see "Groq check of A4, B5 and C9" below), and nothing has been asked live with it yet. `ed1a239` has the two Groq runs in the last two rows: A1-A3 right, then a quota error at A4; later B5 right, A4 without lasso and a quota error at C9. There is no full 41-question run of either. The last full-suite attempt was on Gemini with `619a6f8`. It stopped at question 26 (C1) on Gemini's daily quota, so C1-C9 and N1-N7 were last asked on `ebb6396`. The only change between `ebb6396` and `619a6f8` is the word-form check in "Full re-runs" below, which does not touch calculations or "I don't know". `ed1a239` differs from `619a6f8` only in the calculator (see "Codex audit of `f30b8f2`" and "Codex audit of `1eddc8d`"), which was otherwise checked offline: all 199 worked calculations in the saved answers (197 from earlier runs and 2 from the Groq run) show the same numbers with it.
+
+## Groq check of A4, B5 and C9 (11 December 2026, 5:09 AM)
+
+Asked over HTTP on Groq with `ed1a239` (`tests/results_demo_remaining_review_01.md`, judgments in its `_manual.json`):
+
+- B5 was right. It corrected the false premise: k-NN does need feature scaling (p. 30).
+- A4 was partly right: "No, ridge regression does not set weights exactly to zero", with Table 3.5.1, p. 18, but it did not say that lasso does. Counted as wrong, as in earlier runs.
+- C9 got Groq's quota error (HTTP 503, "about 13 minutes"), and the run stopped there.
+
+Why A4 lost lasso: the follow-up call worked. Groq gave a true sentence that quotes the book, "Lasso regression sets weights exactly to zero ... tends to drive many weights to exactly zero". The quote is from the p. 18 lasso paragraph, excerpt 3 of the 6 the model was shown. The answer cited only excerpts 1 and 2 (Table 3.5.1 and the p. 17 text), and the support check read only those, so 6 of the sentence's 11 content words were found, below the 0.6 needed, and the sentence was dropped.
+
+Fix (commit `19a3e24`): when the cited excerpts do not back the sentence, one more excerpt the model was shown may, and it is then added to the sources (here the p. 18 text). The sentence must not contradict any table the model was shown, cited or not. Two new tests: the live case, which fails on `ed1a239` and passes now; and "Ordinary least squares tends to drive many weights to exactly zero.", which the lasso paragraph's words would back but Table 3.5.1 contradicts, and which is still dropped. All offline tests: 146 pass, 7 `xfail`. The cost: a sentence may now take its words from one more excerpt, so the word check is a little easier to pass. A4 and C9 have not been asked live again with `19a3e24`.
 
 ## Codex audit of `1eddc8d` (11 December 2026, about 4:20 AM)
 
@@ -346,7 +359,7 @@ The prompt tells the model to find every number a formula needs in the named exa
 ### Smaller problems found and fixed
 
 - Boundary of the loan tree. In run 1, "debt ratio of exactly 0.45" was treated as above 0.45, so the answer was Reject. The prompt now says "above 0.45" means strictly greater. Since then, D3 was right in 4 of 4 attempts.
-- "No" without the alternative. "Does ridge regression set weights to exactly zero?" was sometimes answered only "No". A "No" answer that cites a table but names nothing that does have the property now gets one short follow-up question to the model. The reply is added only if the cited excerpts support it.
+- "No" without the alternative. "Does ridge regression set weights to exactly zero?" was sometimes answered only "No". A "No" answer that cites a table but names nothing that does have the property now gets one short follow-up question to the model. The reply is added only if the excerpts support it (see "Groq check of A4, B5 and C9" for the case of an excerpt the answer did not cite).
   - In 146 live answers after the first fixes (Gemini and Groq), the follow-up ran once, and in the 37 answers of the final run that called the model it never ran. Gemini's lasso answers came from the model filling `true_instead` itself.
   - The one time it ran, in the second audit (Groq, 10 December, late night), Groq left the field empty and the follow-up call hit Groq's free quota. The answer was "No, ridge regression does not set weights exactly to zero ..." without lasso. So on Groq this example depends on having quota for the extra call.
   - When the follow-up was called directly on Gemini on 11 December, the first wording got only "Lasso". A bare name is too short to be added, so the answer still had no alternative. The prompt now asks for one full sentence that names the method and states the property. Then 5 of 5 calls worked: "Lasso sets weights exactly to zero." three times, and the right sentences for two other "No" questions on Table 3.5.1 (`tests/follow_up_live_gemini.json`, made with `scripts/check_follow_up.py`).
@@ -367,7 +380,7 @@ The prompt tells the model to find every number a formula needs in the named exa
 ## Limits of this test
 
 - The questions were written by us (Claude Code drafted them; the four task examples are from the task). Questions from someone else may be harder.
-- The full 41-question runs were on Gemini flash-lite only: `1c72456`, `eb633a1` and `ebb6396` in full, and `619a6f8` up to question 25, when Gemini's free daily quota ran out. The current code (`ed1a239`) differs from `619a6f8` only in the calculator, which was checked offline; live, only A1-A3 on Groq used it before Groq's quota ran out. Groq, the demo model, ran out of free quota on 10 December. With commit `75772f7` it answered the four task examples and C9 three times before its quota ran out again. Groq was then kept for the demo, except for one check of the final code (A1-A3 right, then the quota ran out at A4).
+- The full 41-question runs were on Gemini flash-lite only: `1c72456`, `eb633a1` and `ebb6396` in full, and `619a6f8` up to question 25, when Gemini's free daily quota ran out. The current code (`19a3e24`) differs from `619a6f8` in the calculator, which was checked offline, and in the support check for an added sentence. Live, only Groq's answers to A1-A3, A4 and B5 used `ed1a239`, and nothing has been asked with `19a3e24` yet. Groq, the demo model, ran out of free quota on 10 December. With commit `75772f7` it answered the four task examples and C9 three times before its quota ran out again. Groq was then kept for the demo, except for two checks of `ed1a239`: A1-A3 right, then a quota error at A4; later B5 right, A4 without lasso and a quota error at C9.
 - Answers vary between runs even at temperature 0. That is why the repeats are reported with every attempt.
 - The manual review was done by an AI assistant, not by a second person.
 - Between `1c72456` and `eb633a1` no full run was made, only small live runs (the reasons are under "Third audit" above). The full re-runs then found the A4 bug described under "Full re-runs".

@@ -253,7 +253,7 @@ def parse_document(pdf_path: str | Path, figures_dir: str | Path | None = None) 
         Path(figures_dir).mkdir(parents=True, exist_ok=True)
     HYPHENATED.clear()
     for pg in doc:
-        HYPHENATED.update(w.lower() for w in re.findall(r"[A-Za-z]+-[A-Za-z]+", pg.get_text()))
+        HYPHENATED.update(w.lower() for w in re.findall(r"\b[A-Za-z]+-[A-Za-z]+\b", pg.get_text()))
 
     blocks: list[Block] = []
     chapter, section = "Front matter", "Title page"
@@ -264,7 +264,7 @@ def parse_document(pdf_path: str | Path, figures_dir: str | Path | None = None) 
     def close():
         nonlocal current
         if current is not None and current.text.strip():
-            current.text = _fix_hyphens(current.text.strip())
+            _finish_text(current)
             blocks.append(current)
         current = None
 
@@ -304,7 +304,7 @@ def parse_document(pdf_path: str | Path, figures_dir: str | Path | None = None) 
                 if ln.used or ln.y0 < top:
                     continue
                 wide_body = ln.size >= BODY_MIN_SIZE and ln.x1 - ln.x0 > 250
-                if wide_body or ln.size >= HEADING_MIN_SIZE or CAPTION_RE.match(ln.text)                         or re.match(r"(Worked Example|Key Idea|Definition)", ln.text)                         or ln.y0 - prev_y1 > (30 if not rows else 16):
+                if wide_body or ln.size >= HEADING_MIN_SIZE or CAPTION_RE.match(ln.text)                         or re.match(r"(Worked Example|Key Idea|Definition)\b", ln.text)                         or ln.y0 - prev_y1 > (30 if not rows else 16):
                     break
                 rows.append(ln)
                 prev_y1 = max(prev_y1, ln.y1)
@@ -421,12 +421,17 @@ def parse_document(pdf_path: str | Path, figures_dir: str | Path | None = None) 
                 current = Block("text", pno, section, chapter, ln.text + ":", pages=[pno])
                 in_box, last_line = indent, ln
                 continue
+            if (not new_block and current is not None and pno not in current.pages and current.type == "text"
+                    and not in_box and re.search(r"[.:?!]$", current.text.rstrip())):
+                new_block = True  # an ordinary paragraph ends at a page break when a sentence ends there
             if new_block:
                 close()
                 current = Block("text", pno, section, chapter, "", pages=[pno])
                 in_box = indent
             if pno not in current.pages:
+                # a box or a sentence runs over the page break: remember where the new page starts
                 current.pages.append(pno)
+                current.extra.setdefault("breaks", []).append((pno, len(current.text) + 1))
             current.text += ("\n" if current.text else "") + ln.text
             if hasattr(ln, "extra_eq"):
                 current.type = "formula"
@@ -443,6 +448,34 @@ def parse_document(pdf_path: str | Path, figures_dir: str | Path | None = None) 
             num = ".".join(b.label.split()[-1].split(".")[:2])
             b.section = numbered.get(num, b.section)
     return blocks
+
+
+def _finish_text(b: Block) -> None:
+    """Clean a body block's text. If it runs over a page break, record where each page's text
+    starts (extra["page_starts"] = [[page, character offset], ...]) so a fact can be cited on the
+    page it is printed on, not only on the page where the block begins."""
+    raw = b.text
+    breaks = b.extra.pop("breaks", [])
+    if not breaks:
+        b.text = _fix_hyphens(raw.strip())
+        b.extra["page_starts"] = [[b.page, 0]]
+        return
+    cuts = [0] + [off for _, off in breaks] + [len(raw)]
+    pages = [b.pages[0]] + [pg for pg, _ in breaks]
+    text, starts = "", []
+    for pg, a, z in zip(pages, cuts, cuts[1:]):
+        part = _fix_hyphens(raw[a:z].strip())
+        if not part:
+            continue
+        if not text:
+            text = part
+        elif text.endswith("-") and part[:1].islower():
+            text = join_wrapped(text, part)   # a word hyphenated over the page break
+        else:
+            text = text + " " + part
+        starts.append([pg, len(text) - len(part)])
+    b.text = text
+    b.extra["page_starts"] = starts
 
 
 def _starts_bold(ln: Line) -> bool:

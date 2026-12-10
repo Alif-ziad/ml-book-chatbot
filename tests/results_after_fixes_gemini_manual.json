@@ -1,0 +1,126 @@
+{
+ "A1": {
+  "ok": true
+ },
+ "A2": {
+  "ok": true
+ },
+ "A3": {
+  "ok": true
+ },
+ "A4": {
+  "ok": true
+ },
+ "T1": {
+  "ok": true
+ },
+ "T2": {
+  "ok": true
+ },
+ "T3": {
+  "ok": true
+ },
+ "T4": {
+  "ok": true
+ },
+ "T5": {
+  "ok": true
+ },
+ "P1": {
+  "ok": true
+ },
+ "P2": {
+  "ok": true
+ },
+ "P3": {
+  "ok": true
+ },
+ "B1": {
+  "ok": true
+ },
+ "B2": {
+  "ok": true
+ },
+ "B3": {
+  "ok": true
+ },
+ "B4": {
+  "ok": true
+ },
+ "B5": {
+  "ok": true
+ },
+ "F1": {
+  "ok": true
+ },
+ "F2": {
+  "ok": true
+ },
+ "F3": {
+  "ok": true
+ },
+ "F4": {
+  "ok": true
+ },
+ "F5": {
+  "ok": true
+ },
+ "D1": {
+  "ok": true
+ },
+ "D2": {
+  "ok": true
+ },
+ "D3": {
+  "ok": true
+ },
+ "C1": {
+  "ok": true
+ },
+ "C2": {
+  "ok": true
+ },
+ "C3": {
+  "ok": true
+ },
+ "C4": {
+  "ok": true
+ },
+ "C5": {
+  "ok": true
+ },
+ "C6": {
+  "ok": true
+ },
+ "C7": {
+  "ok": true
+ },
+ "C8": {
+  "ok": true
+ },
+ "C9": {
+  "ok": false,
+  "note": "no usable answer: Gemini 503 at first, then the model used round() twice and the API refused (controlled 503)"
+ },
+ "N1": {
+  "ok": true
+ },
+ "N2": {
+  "ok": true
+ },
+ "N3": {
+  "ok": true
+ },
+ "N4": {
+  "ok": true
+ },
+ "N5": {
+  "ok": true
+ },
+ "N6": {
+  "ok": true
+ },
+ "N7": {
+  "ok": true
+ }
+}

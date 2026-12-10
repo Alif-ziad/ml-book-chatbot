@@ -1,0 +1,77 @@
+{
+ "C2#1": {
+  "ok": true
+ },
+ "C2#2": {
+  "ok": true
+ },
+ "C2#3": {
+  "ok": true
+ },
+ "C3#1": {
+  "ok": true
+ },
+ "C3#2": {
+  "ok": true
+ },
+ "C3#3": {
+  "ok": true
+ },
+ "C9#1": {
+  "ok": true
+ },
+ "C9#2": {
+  "ok": false,
+  "note": "controlled 503: the model wrote a variable name (ill * 0.95) twice"
+ },
+ "C9#3": {
+  "ok": false,
+  "note": "controlled 503: the model used round() twice"
+ },
+ "A4#1": {
+  "ok": true
+ },
+ "A4#2": {
+  "ok": true
+ },
+ "A4#3": {
+  "ok": true
+ },
+ "T5#1": {
+  "ok": true
+ },
+ "T5#2": {
+  "ok": true
+ },
+ "T5#3": {
+  "ok": true
+ },
+ "D3#1": {
+  "ok": true
+ },
+ "D3#2": {
+  "ok": true
+ },
+ "D3#3": {
+  "ok": true
+ },
+ "T1#1": {
+  "ok": true
+ },
+ "T1#2": {
+  "ok": true
+ },
+ "T1#3": {
+  "ok": true,
+  "note": "shorter: leaves out 'worse on new data'"
+ },
+ "P3#1": {
+  "ok": true
+ },
+ "P3#2": {
+  "ok": true
+ },
+ "P3#3": {
+  "ok": true
+ }
+}

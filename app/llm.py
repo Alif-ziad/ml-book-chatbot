@@ -18,6 +18,10 @@ class LLMError(RuntimeError):
     """The model could not be reached or did not return usable JSON."""
 
 
+class LLMReplyError(LLMError):
+    """The model answered, but not with a usable JSON object (the caller may ask once more)."""
+
+
 class LLMUsage(dict):
     """Token counts and time for one call (printed in the logs; used for the cost/speed bonus)."""
 
@@ -65,14 +69,21 @@ def _check(r: httpx.Response, name: str) -> dict:
     if r.status_code in (429, 500, 502, 503, 504):
         wait = _retry_wait(r)
         if r.status_code == 429 and wait > 120:  # a daily quota, not a per-minute limit: retrying will not help
-            raise LLMError(f"{name}: the free daily quota for this model is used up (it resets in about "
-                           f"{wait / 3600:.0f} hours). Set another model in .env (e.g. GEMINI_MODEL) or use another provider.")
+            when = f"about {wait / 3600:.0f} hours" if wait >= 5400 else f"about {max(1, round(wait / 60))} minutes"
+            raise LLMError(f"{name}: the free quota for this model is used up for now (try again in {when}). "
+                           "Set another model in .env (e.g. GEMINI_MODEL) or use another provider.")
         raise _Retry(f"{name} HTTP {r.status_code}", wait)
     if r.status_code in (401, 403):
         raise LLMError(f"{name} rejected the API key (HTTP {r.status_code}). Check the key in .env.")
     if r.status_code >= 400:
         raise LLMError(f"{name} returned HTTP {r.status_code}: {r.text[:200]}")
-    return r.json()
+    try:
+        data = r.json()
+    except ValueError as e:
+        raise LLMError(f"{name} sent a reply that is not JSON (HTTP {r.status_code}).") from e
+    if not isinstance(data, dict):
+        raise LLMError(f"{name} sent an unexpected reply.")
+    return data
 
 
 def _groq(system: str, user: str) -> tuple[str, LLMUsage]:
@@ -89,8 +100,13 @@ def _groq(system: str, user: str) -> tuple[str, LLMUsage]:
     except httpx.HTTPError as e:
         raise _Retry(f"Groq network error: {e.__class__.__name__}") from e
     data = _check(r, "Groq")
-    u = data.get("usage", {})
-    return data["choices"][0]["message"]["content"], LLMUsage(
+    choices = data.get("choices")
+    message = choices[0].get("message") if isinstance(choices, list) and choices and isinstance(choices[0], dict) else None
+    content = message.get("content") if isinstance(message, dict) else None
+    if not isinstance(content, str) or not content.strip():
+        raise LLMError(f"Groq returned no answer: {json.dumps(data)[:200]}")
+    u = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+    return content, LLMUsage(
         provider="groq", model=settings.groq_model,
         input_tokens=u.get("prompt_tokens"), output_tokens=u.get("completion_tokens"))
 
@@ -110,15 +126,26 @@ def _gemini(system: str, user: str) -> tuple[str, LLMUsage]:
         raise _Retry(f"Gemini network error: {e.__class__.__name__}") from e
     data = _check(r, "Gemini")
     try:
-        text = "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"])
-    except (KeyError, IndexError) as e:
+        parts = data["candidates"][0]["content"]["parts"]
+        text = "".join(p.get("text", "") for p in parts if isinstance(p, dict) and isinstance(p.get("text", ""), str))
+    except (KeyError, IndexError, TypeError, AttributeError) as e:
         raise LLMError(f"Gemini returned no answer: {json.dumps(data)[:200]}") from e
-    u = data.get("usageMetadata", {})
+    if not text.strip():
+        raise LLMError(f"Gemini returned an empty answer: {json.dumps(data)[:200]}")
+    u = data.get("usageMetadata") if isinstance(data.get("usageMetadata"), dict) else {}
     return text, LLMUsage(provider="gemini", model=settings.gemini_model,
                           input_tokens=u.get("promptTokenCount"), output_tokens=u.get("candidatesTokenCount"))
 
 
 def _parse_json(text: str) -> dict:
+    """The model's reply as a JSON object. Arrays, null or text that is not JSON raise LLMError."""
+    data = _loads(text)
+    if not isinstance(data, dict):
+        raise LLMReplyError("The language model returned JSON that is not an object.")
+    return data
+
+
+def _loads(text: str):
     text = text.strip()
     if text.startswith("```"):
         text = text.strip("`")
@@ -132,4 +159,4 @@ def _parse_json(text: str) -> dict:
                 return json.loads(text[start:end + 1])
             except json.JSONDecodeError:
                 pass
-    raise LLMError("The language model did not return valid JSON.")
+    raise LLMReplyError("The language model did not return valid JSON.")

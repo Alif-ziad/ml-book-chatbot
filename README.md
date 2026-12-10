@@ -44,7 +44,11 @@ curl -X POST http://127.0.0.1:8000/ask -H "Content-Type: application/json" \
      -d "{\"question\": \"What does the decision tree decide for income above 40k and debt ratio 0.5?\"}"
 ```
 
-If the index is missing, or the PDF has changed since it was built, the API builds it again when it starts.
+The API rebuilds the index when it starts if the index is missing or does not match:
+- the PDF (SHA-256);
+- `data/figure_descriptions.json` (SHA-256), so after editing a description just restart the API (or run `scripts/build_index.py`);
+- the embedding model or the pipeline version (raised whenever extraction or the chunk format changes);
+- or when the saved files are broken or disagree (for example a different number of chunks and vectors).
 
 **Docker:**
 ```bash
@@ -55,8 +59,9 @@ docker run -p 8000:8000 --env-file .env -v "${PWD}/data/Machine_Learning_Essenti
 ```
 
 **Tests:**
-- `python -m pytest -q` runs offline tests: no key needed, because the model is replaced by a fake.
-- `python scripts/evaluate.py --out results_mine` runs the 25 test questions against the real model and writes `tests/results_mine.md`. The saved runs from 10 Dec are `tests/results_groq.md` and `tests/results_gemini.md`.
+- `python -m pytest -q` runs 83 tests (`tests/test_app.py`, `tests/test_checks.py`) with no API key: the model is replaced by a fake. The first run needs the internet once, to download the 65 MB embedding model.
+- `python scripts/evaluate.py --out results_mine` runs the 41 test questions against the real model and writes `tests/results_mine.md`. Add `--via-http http://127.0.0.1:8000` to test a running server, `--only C2,C3 --repeat 5` to repeat questions (every attempt is kept), and `--resume` to continue a run that stopped on a quota error. Results are saved after every question.
+- Saved runs: `tests/results_groq.md` and `tests/results_gemini.md` (10 Dec, the first 25 questions, before the fixes); `tests/results_after_fixes_gemini*.md`, `tests/repeats_after_fixes_gemini*.md` and `tests/final_*_gemini.md` (after the fixes); `tests/results_after_fixes_groq.md` (stopped after one question when Groq's free daily quota ran out). See `TEST_REPORT.md`.
 
 ## Main choices
 
@@ -95,8 +100,10 @@ A figure chunk = caption + description + the words from the figure.
 Stacked fractions become `(numerator) / (denominator)`, and small raised text becomes a power:
 `sigmoid(z) = (1) / (1 + e^(−z))`. Each equation stays with the sentence that introduces it.
 
-**Chunks.** A chunk never crosses a section heading, so its section and page are always right.
-- Definitions, worked examples, key ideas and chapter summaries are never cut.
+**Chunks.** A chunk never crosses a section heading, so its section is always right.
+- Definitions, worked examples, key ideas and chapter summaries are never cut, even when they run over a page break.
+- A chunk never packs paragraphs from two pages. An ordinary paragraph is cut at a page break when a sentence ends there.
+- When a box or a sentence does run over a page break (8 chunks), the chunk records where the next page's text starts. The cited page is the one whose text shares clearly the most words with the answer (at least twice as many as the other page). Only when no page is a clear winner does the page the model names decide (the model sees a marker `[PDF page 34 starts here]`). In testing, the model's own page choice was often wrong, and the word match was not. So "What is information gain?" cites page 34, where the definition is printed, although its chunk starts on page 33.
 - Short neighbouring paragraphs in the same section are packed up to about 220 words.
 - Tables and figures printed away from their section ("floats") get the section their number names, so Figure 5.3.1 is in 5.3.
 
@@ -108,26 +115,36 @@ The two result lists are merged with reciprocal rank fusion.
 If the question names "Table 3.5.1" or "Figure 7.1.1", that chunk is always included.
 
 **Maths.** The model is told never to calculate. Instead it returns the arithmetic as an expression, for example `40 + 2.1*70 - 1.5*5`.
-Python evaluates it with a small AST-based calculator that only allows numbers, operators and a few functions (exp, log, sqrt).
-The answer then shows the working: `40 + 2.1 × 70 − 1.5 × 5 = 179.5`.
+Python evaluates it with a small AST-based calculator that only allows numbers, operators and the one-argument functions exp, log, sqrt and abs.
+The answer then shows the working: `40 + 2.1 × 70 − 1.5 × 5 = 179.5`, and money in thousands is also given in dollars ($179,500).
+A calculation that fails (division by zero, sqrt of a negative number, overflow, a result that is not a finite real number) or a `{placeholder}` with no calculation is never filled with a number the model wrote itself: the model is asked once more, and if it fails again the API returns a clear 503.
 
 **Not in the book and false premises.** There are two checks:
 1. If no excerpt is even close to the question (cosine similarity below 0.45), the service answers "I don't know" without calling the model.
-2. Otherwise the model must set `in_book: false` when the excerpts do not answer the question.
+2. Otherwise the model must set `in_book: false` when the excerpts do not answer the question, including when the topic is in the book but the detail asked for is not (for example a library's default setting or the random seed behind a figure).
 
-The model is also told to correct a false premise first, for example "No, the book says ridge rarely sets a weight to exactly zero; lasso does".
+In the tests, check 1 rarely triggers: most off-topic questions still score above 0.45, so in practice the model's `in_book` decides.
+
+The model is also told to correct a false premise first, and to fill a field `true_instead` with what the book says is true instead. That sentence is added to the answer only if it says something new and most of its words appear in the excerpts the model cited. If an answer starts with "No", cites a table and names nothing that does have the property, the model gets one short follow-up question ("what in these excerpts does have it?"), and the reply goes through the same support check. Example: "No, ridge regression does not set weights to exactly zero. Lasso sets weights exactly to zero."
+
+**Checking the model's reply.** Valid JSON is not enough. The reply is checked against a pydantic schema (`in_book` must be a real true/false, `used` a list of excerpt numbers, `calculations` a list of name/expression objects). An answer from the book must cite at least one excerpt that the model was actually given; there is no fallback that cites excerpt 1. A reply that fails a check is sent back once with the reason; a second failure gives a clear 503.
+
+**Labels.** `label` is the table or figure number, or an empty string. Equation numbers are used for search but not shown.
 
 **Errors.**
 - An empty, missing, non-text or too-long question gets HTTP 400 with a clear message.
-- A model that is down, rate-limited or given a wrong key gets HTTP 503 (after two retries).
+- A model that is down, rate-limited or given a wrong key gets HTTP 503 (after two retries). So does a reply that is still unusable after one correction.
+- An unexpected error gives HTTP 500 with a short message; the details go to the server log.
 - A missing or unreadable PDF does not crash the server: `/health` and `/ask` explain what is wrong.
 
 ## What doesn't work well
 
 - **Figure answers depend on the written descriptions.** A new book would need new ones. Values read off a plot ("about 0.17") are approximate.
 - **The layout rules are tuned to this book.** They rely on its font sizes, caption style and margins, so another PDF may need new numbers in `app/extract.py`.
-- **A chunk that runs over a page break reports only the page where it starts.**
-- **The 0.45 "I don't know" threshold was set by hand.** Questions close to the book's topics but not covered (for example PPO, XGBoost's missing-value handling) depend on the model refusing.
+- **Page choice inside a chunk that runs over a page break uses word overlap.** If a fact's words are spread evenly over both pages, both pages can be cited.
+- **The 0.45 "I don't know" threshold was set by hand and rarely triggers.** Questions close to the book's topics but not covered (for example PPO, XGBoost's missing-value handling, a library default) depend on the model refusing.
+- **Answers vary between runs** even at temperature 0. The test report keeps every attempt of the repeated questions.
+- **Groq's free tier also limits tokens per day** for `openai/gpt-oss-120b`. One question uses about 2,000 to 4,000 tokens, and on 10 Dec a day of test runs used the limit up (Groq then asked for waits of 9 to 19 minutes per question). Gemini's flash-lite tier often answers "service unavailable" at busy times; the API retries twice.
 - **There is no chat history.** Every question is answered on its own, so "and what about lasso?" does not work.
 - **The confusion-matrix table (5.3.1) has a two-level header that comes out flattened.** Its cells still read correctly.
 - **Free-tier limits are tight.** On my key, Gemini's free tier allowed only 20 requests a day for `gemini-3.5-flash`, so the default Gemini model is `gemini-3.5-flash-lite`, which has its own quota. On Groq, `openai/gpt-oss-120b` allows 1,000 requests a day but only 8,000 tokens a minute (about 3 to 4 questions a minute). When a daily quota runs out, the API now returns a clear 503 instead of retrying. The evaluation script waits between questions.
@@ -143,9 +160,9 @@ app/
   retrieval.py    fastembed + FAISS + BM25, fused; builds and caches the index
   llm.py          Groq / Gemini calls (JSON mode, temperature 0, retries)
   calculator.py   safe arithmetic for the model's expressions
-  rag.py          prompt, "I don't know" handling, calculations, sources
+  rag.py          prompt, reply checks (pydantic), one repair attempt, "I don't know", calculations, sources and pages
   main.py         FastAPI: /ask, /health, /stats, web page
 data/figure_descriptions.json   one description per figure
 scripts/        build_index.py, show_extraction.py, evaluate.py
-tests/          test_app.py (offline), questions.json (25 questions), results.md
+tests/          test_app.py and test_checks.py (offline), questions.json (41 questions with reference answers), saved results
 ```

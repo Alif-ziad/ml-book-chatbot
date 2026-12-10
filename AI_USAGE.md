@@ -8,13 +8,15 @@
 |---|---|
 | Claude Code (Anthropic, model Claude Opus 5.5), in the terminal | Reading the task and the book. Looking at how PyMuPDF sees the pages (fonts, positions, captions). Writing most of the code, the tests and the evaluation script. Drafting the figure descriptions. Drafting README, ARCHITECTURE and TEST_REPORT. |
 | Groq / Gemini (the chatbot's own model) | Only at run time, to write the answers from the retrieved excerpts. Not used to write the project. |
+| Codex (OpenAI) | An audit of the finished repository (commit `3c53904`, 10 Dec). It produced a checklist of fixes (wrong pages for facts on the second page of a chunk, calculator failures that gave HTTP 500, model replies that were not checked, a citation fallback, a cache that ignored edited figure descriptions, two broken regexes, weak evaluation). |
+| Claude Code, again | Making the fixes on that checklist (10-11 Dec), adding the regression tests in `tests/test_checks.py`, the 16 new test questions, and re-running the evaluation. |
 | TODO (Alif): any other tool (ChatGPT, Copilot, ...) or "none" | |
 
 ## Which parts AI wrote, and which I wrote or changed
 
 **Written by AI (Claude Code), then run and checked by me:**
 - `app/` (extract, chunks, retrieval, llm, calculator, rag, main), `scripts/` and `tests/`.
-- `data/figure_descriptions.json`: Claude looked at each figure image rendered from the PDF and described it. TODO (Alif): say whether you checked each description against the PDF yourself.
+- `data/figure_descriptions.json`: Claude looked at each figure image rendered from the PDF, described it, and compared the description with the PDF page. TODO (Alif): say whether you also checked each description against the PDF yourself; if you did not, leave this line as it is.
 - The first drafts of `README.md`, `ARCHITECTURE.md` and `TEST_REPORT.md`.
 
 **Written or changed by me:**
@@ -38,5 +40,10 @@ This was caught by printing every table and equation (`scripts/show_extraction.p
 `tests/test_app.py` now checks that all 15 tables, 18 figures and 4 equations are found, and checks the cells of Table A.1.1 and the sigmoid formula.
 
 **Another real one: an out-of-date model name.** The AI set `gemini-2.5-flash` as the default Gemini model. The first real test returned HTTP 404: "This model ... is no longer available to new users". The AI's knowledge of model names was out of date. I listed the models my key can use through the API and switched to `gemini-3.5-flash`. That model's free tier then allowed only 20 requests a day, so the default is now `gemini-3.5-flash-lite`.
+
+**Mistakes found by the Codex audit (10 Dec) and fixed by Claude Code:**
+- **Two regexes contained a real backspace character instead of `\b`.** A shell command that wrote the file turned `\b` into a control character. One regex could never match. Fixing them changed none of the 304 extracted blocks, so it had no effect on answers, but `tests/test_checks.py` now checks that `app/extract.py` has no control characters.
+- **Wrong page for facts on the second page of a chunk.** Eight chunks run over a page break, and every one was cited by its first page. "What is information gain?" was cited on page 33, but the definition is on page 34. Chunks now record where each page starts.
+- **A reply with no valid citation was given excerpt 1 as its source**, and some malformed replies or failed calculations (`sqrt(-1)`) gave a bare HTTP 500. Replies are now checked with a schema and repaired once or refused.
 
 TODO (Alif): if you caught a different mistake yourself while testing (a wrong answer, a wrong page), it is better to describe that one.

@@ -1,0 +1,130 @@
+{
+ "A1": {
+  "ok": true
+ },
+ "A2": {
+  "ok": true
+ },
+ "A3": {
+  "ok": true
+ },
+ "A4": {
+  "ok": true
+ },
+ "T1": {
+  "ok": true,
+  "note": "answer right, but cited p17; the definition is on p16"
+ },
+ "T2": {
+  "ok": true
+ },
+ "T3": {
+  "ok": true
+ },
+ "T4": {
+  "ok": true
+ },
+ "T5": {
+  "ok": true
+ },
+ "P1": {
+  "ok": true,
+  "note": "also cites p33"
+ },
+ "P2": {
+  "ok": true
+ },
+ "P3": {
+  "ok": true,
+  "note": "answer right, but cited p30; the text is on p31"
+ },
+ "B1": {
+  "ok": true
+ },
+ "B2": {
+  "ok": true
+ },
+ "B3": {
+  "ok": true
+ },
+ "B4": {
+  "ok": true
+ },
+ "B5": {
+  "ok": true
+ },
+ "F1": {
+  "ok": true
+ },
+ "F2": {
+  "ok": true
+ },
+ "F3": {
+  "ok": true
+ },
+ "F4": {
+  "ok": true
+ },
+ "F5": {
+  "ok": true
+ },
+ "D1": {
+  "ok": true
+ },
+ "D2": {
+  "ok": true
+ },
+ "D3": {
+  "ok": false,
+  "note": "said a debt ratio of exactly 0.45 is above 0.45, so Reject; the tree gives Approve"
+ },
+ "C1": {
+  "ok": true
+ },
+ "C2": {
+  "ok": true
+ },
+ "C3": {
+  "ok": true
+ },
+ "C4": {
+  "ok": true
+ },
+ "C5": {
+  "ok": true
+ },
+ "C6": {
+  "ok": true
+ },
+ "C7": {
+  "ok": true
+ },
+ "C8": {
+  "ok": true
+ },
+ "C9": {
+  "ok": false,
+  "note": "said I don't know; it is a what-if calculation on the book's example"
+ },
+ "N1": {
+  "ok": true
+ },
+ "N2": {
+  "ok": true
+ },
+ "N3": {
+  "ok": true
+ },
+ "N4": {
+  "ok": true
+ },
+ "N5": {
+  "ok": true
+ },
+ "N6": {
+  "ok": true
+ },
+ "N7": {
+  "ok": true
+ }
+}

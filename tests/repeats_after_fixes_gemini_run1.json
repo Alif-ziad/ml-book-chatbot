@@ -1,0 +1,902 @@
+[
+ {
+  "id": "C2",
+  "category": "calculation",
+  "question": "The fraud model's threshold is lowered and it now flags 300 transactions, 95 of them fraudulent. What are its precision and recall?",
+  "must_include": [
+   [
+    "0.316",
+    "0.317",
+    "31.6",
+    "31.7",
+    "32%"
+   ],
+   [
+    "0.95",
+    "95%"
+   ]
+  ],
+  "pages": [
+   26,
+   28
+  ],
+  "in_book": true,
+  "reference": "Precision 95/300 = 0.3167; recall 95/100 = 0.95 (the example has 100 fraudulent transactions).",
+  "attempt": 1,
+  "result": {
+   "answer": "Using the definitions in Table 5.3.2 and the total of 100 fraudulent transactions from the fraud model example, precision is 31.6667% (95 of 300 alarms are real) and recall is 95% (95 of 100 frauds caught).\n\nWorking (calculated in Python): precision: 95 / 300 × 100 = 31.6667 percent; recall: 95 / 100 × 100 = 95 percent.",
+   "sources": [
+    {
+     "section": "Exercises (Chapter 5)",
+     "page": 28,
+     "type": "text",
+     "label": ""
+    },
+    {
+     "section": "5.3 Measuring Classification Performance",
+     "page": 26,
+     "type": "text",
+     "label": ""
+    },
+    {
+     "section": "5.3 Measuring Classification Performance",
+     "page": 26,
+     "type": "table",
+     "label": "Table 5.3.2"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 5.62
+ },
+ {
+  "id": "C2",
+  "category": "calculation",
+  "question": "The fraud model's threshold is lowered and it now flags 300 transactions, 95 of them fraudulent. What are its precision and recall?",
+  "must_include": [
+   [
+    "0.316",
+    "0.317",
+    "31.6",
+    "31.7",
+    "32%"
+   ],
+   [
+    "0.95",
+    "95%"
+   ]
+  ],
+  "pages": [
+   26,
+   28
+  ],
+  "in_book": true,
+  "reference": "Precision 95/300 = 0.3167; recall 95/100 = 0.95 (the example has 100 fraudulent transactions).",
+  "attempt": 2,
+  "result": {
+   "answer": "Using the 100 fraudulent transactions from the fraud model example, precision is 0.3167 (31.6667%) and recall is 0.95 (95%).\n\nWorking (calculated in Python): precision: 95 / 300 = 0.3167; precision pct: 100 × 95 / 300 = 31.6667; recall: 95 / 100 = 0.95; recall pct: 100 × 95 / 100 = 95.",
+   "sources": [
+    {
+     "section": "Exercises (Chapter 5)",
+     "page": 28,
+     "type": "text",
+     "label": ""
+    },
+    {
+     "section": "5.3 Measuring Classification Performance",
+     "page": 26,
+     "type": "text",
+     "label": ""
+    },
+    {
+     "section": "5.3 Measuring Classification Performance",
+     "page": 26,
+     "type": "table",
+     "label": "Table 5.3.2"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 2.62
+ },
+ {
+  "id": "C2",
+  "category": "calculation",
+  "question": "The fraud model's threshold is lowered and it now flags 300 transactions, 95 of them fraudulent. What are its precision and recall?",
+  "must_include": [
+   [
+    "0.316",
+    "0.317",
+    "31.6",
+    "31.7",
+    "32%"
+   ],
+   [
+    "0.95",
+    "95%"
+   ]
+  ],
+  "pages": [
+   26,
+   28
+  ],
+  "in_book": true,
+  "reference": "Precision 95/300 = 0.3167; recall 95/100 = 0.95 (the example has 100 fraudulent transactions).",
+  "attempt": 3,
+  "result": {
+   "answer": "Using the definitions from Table 5.3.2 and the fraud example where there are 100 actual fraudulent transactions in total, the new precision is 0.3167 (31.6667%) and the recall is 0.95 (95%).\n\nWorking (calculated in Python): precision: 95 / 300 = 0.3167 fraction; precision pct: 95 / 300 × 100 = 31.6667 percent; recall: 95 / 100 = 0.95 fraction; recall pct: 95 / 100 × 100 = 95 percent.",
+   "sources": [
+    {
+     "section": "Exercises (Chapter 5)",
+     "page": 28,
+     "type": "text",
+     "label": ""
+    },
+    {
+     "section": "5.3 Measuring Classification Performance",
+     "page": 26,
+     "type": "text",
+     "label": ""
+    },
+    {
+     "section": "5.3 Measuring Classification Performance",
+     "page": 26,
+     "type": "table",
+     "label": "Table 5.3.2"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 11.46
+ },
+ {
+  "id": "C2",
+  "category": "calculation",
+  "question": "The fraud model's threshold is lowered and it now flags 300 transactions, 95 of them fraudulent. What are its precision and recall?",
+  "must_include": [
+   [
+    "0.316",
+    "0.317",
+    "31.6",
+    "31.7",
+    "32%"
+   ],
+   [
+    "0.95",
+    "95%"
+   ]
+  ],
+  "pages": [
+   26,
+   28
+  ],
+  "in_book": true,
+  "reference": "Precision 95/300 = 0.3167; recall 95/100 = 0.95 (the example has 100 fraudulent transactions).",
+  "attempt": 4,
+  "result": {
+   "answer": "HTTP 503: {\"detail\":\"The language model is not answering right now (Gemini HTTP 503). Try again in a minute.\"}",
+   "sources": []
+  },
+  "answer_ok": false,
+  "source_ok": false,
+  "seconds": 17.55
+ },
+ {
+  "id": "C2",
+  "category": "calculation",
+  "question": "The fraud model's threshold is lowered and it now flags 300 transactions, 95 of them fraudulent. What are its precision and recall?",
+  "must_include": [
+   [
+    "0.316",
+    "0.317",
+    "31.6",
+    "31.7",
+    "32%"
+   ],
+   [
+    "0.95",
+    "95%"
+   ]
+  ],
+  "pages": [
+   26,
+   28
+  ],
+  "in_book": true,
+  "reference": "Precision 95/300 = 0.3167; recall 95/100 = 0.95 (the example has 100 fraudulent transactions).",
+  "attempt": 5,
+  "result": {
+   "answer": "Using the fraud model from exercise 5.1 with 100 actual fraudulent transactions, the precision is 31.6667% (95 of 300 flagged transactions are fraudulent) and the recall is 95% (95 of 100 frauds caught).\n\nWorking (calculated in Python): precision: 95 / 300 × 100 = 31.6667 percentage; recall: 95 / 100 × 100 = 95 percentage.",
+   "sources": [
+    {
+     "section": "Exercises (Chapter 5)",
+     "page": 28,
+     "type": "text",
+     "label": ""
+    },
+    {
+     "section": "5.3 Measuring Classification Performance",
+     "page": 26,
+     "type": "text",
+     "label": ""
+    },
+    {
+     "section": "5.3 Measuring Classification Performance",
+     "page": 26,
+     "type": "table",
+     "label": "Table 5.3.2"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 10.1
+ },
+ {
+  "id": "C3",
+  "category": "calculation",
+  "question": "What is the value of the sigmoid function at z = 2?",
+  "must_include": [
+   [
+    "0.8808",
+    "0.881",
+    "0.88"
+   ]
+  ],
+  "pages": [
+   20,
+   21
+  ],
+  "in_book": true,
+  "reference": "1 / (1 + e^-2) = 0.8808.",
+  "attempt": 1,
+  "result": {
+   "answer": "The sigmoid function is defined as sigmoid(z) = (1) / (1 + e^(−z)). At z = 2, its value is 0.8808.\n\nWorking (calculated in Python): sigmoid val: 1 / (1 + exp(-2)) = 0.8808.",
+   "sources": [
+    {
+     "section": "4.1 Logistic Regression",
+     "page": 20,
+     "type": "formula",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 2.65
+ },
+ {
+  "id": "C3",
+  "category": "calculation",
+  "question": "What is the value of the sigmoid function at z = 2?",
+  "must_include": [
+   [
+    "0.8808",
+    "0.881",
+    "0.88"
+   ]
+  ],
+  "pages": [
+   20,
+   21
+  ],
+  "in_book": true,
+  "reference": "1 / (1 + e^-2) = 0.8808.",
+  "attempt": 2,
+  "result": {
+   "answer": "The sigmoid function at z = 2 is 0.8808.\n\nWorking (calculated in Python): sigmoid val: 1 / (1 + exp(-2)) = 0.8808.",
+   "sources": [
+    {
+     "section": "4.1 Logistic Regression",
+     "page": 20,
+     "type": "formula",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 2.86
+ },
+ {
+  "id": "C3",
+  "category": "calculation",
+  "question": "What is the value of the sigmoid function at z = 2?",
+  "must_include": [
+   [
+    "0.8808",
+    "0.881",
+    "0.88"
+   ]
+  ],
+  "pages": [
+   20,
+   21
+  ],
+  "in_book": true,
+  "reference": "1 / (1 + e^-2) = 0.8808.",
+  "attempt": 3,
+  "result": {
+   "answer": "The sigmoid function at z = 2 evaluates to 0.8808.\n\nWorking (calculated in Python): sigmoid val: 1 / (1 + exp(-2)) = 0.8808.",
+   "sources": [
+    {
+     "section": "4.1 Logistic Regression",
+     "page": 20,
+     "type": "formula",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 3.47
+ },
+ {
+  "id": "C3",
+  "category": "calculation",
+  "question": "What is the value of the sigmoid function at z = 2?",
+  "must_include": [
+   [
+    "0.8808",
+    "0.881",
+    "0.88"
+   ]
+  ],
+  "pages": [
+   20,
+   21
+  ],
+  "in_book": true,
+  "reference": "1 / (1 + e^-2) = 0.8808.",
+  "attempt": 4,
+  "result": {
+   "answer": "The sigmoid function at z = 2 evaluates to 0.8808.\n\nWorking (calculated in Python): sigmoid val: 1 / (1 + exp(-2)) = 0.8808.",
+   "sources": [
+    {
+     "section": "4.1 Logistic Regression",
+     "page": 20,
+     "type": "formula",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 2.86
+ },
+ {
+  "id": "C3",
+  "category": "calculation",
+  "question": "What is the value of the sigmoid function at z = 2?",
+  "must_include": [
+   [
+    "0.8808",
+    "0.881",
+    "0.88"
+   ]
+  ],
+  "pages": [
+   20,
+   21
+  ],
+  "in_book": true,
+  "reference": "1 / (1 + e^-2) = 0.8808.",
+  "attempt": 5,
+  "result": {
+   "answer": "The value of the sigmoid function at z = 2 is 0.8808.\n\nWorking (calculated in Python): sigmoid val: 1 / (1 + exp(-2)) = 0.8808.",
+   "sources": [
+    {
+     "section": "4.1 Logistic Regression",
+     "page": 20,
+     "type": "formula",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 2.23
+ },
+ {
+  "id": "A4",
+  "category": "table",
+  "question": "Does ridge regression set weights to exactly zero?",
+  "must_include": [
+   [
+    "no",
+    "not",
+    "does not",
+    "rarely"
+   ],
+   [
+    "lasso"
+   ]
+  ],
+  "sources": [
+   {
+    "page": 18,
+    "label": "Table 3.5.1"
+   }
+  ],
+  "in_book": true,
+  "reference": "No, only lasso does (Table 3.5.1, PDF p. 18).",
+  "note": "task example",
+  "attempt": 1,
+  "result": {
+   "answer": "No, ridge regression rarely sets any weight exactly to zero, as shown in Table 3.5.1 and described in Section 3.5. Lasso regression sets weights exactly to zero.",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    },
+    {
+     "section": "3.5 Regularisation",
+     "page": 17,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 4.18
+ },
+ {
+  "id": "A4",
+  "category": "table",
+  "question": "Does ridge regression set weights to exactly zero?",
+  "must_include": [
+   [
+    "no",
+    "not",
+    "does not",
+    "rarely"
+   ],
+   [
+    "lasso"
+   ]
+  ],
+  "sources": [
+   {
+    "page": 18,
+    "label": "Table 3.5.1"
+   }
+  ],
+  "in_book": true,
+  "reference": "No, only lasso does (Table 3.5.1, PDF p. 18).",
+  "note": "task example",
+  "attempt": 2,
+  "result": {
+   "answer": "No, ridge regression rarely sets any weight exactly to zero, as shown in Table 3.5.1 and described in Section 3.5. Lasso regression sets weights exactly to zero.",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    },
+    {
+     "section": "3.5 Regularisation",
+     "page": 17,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.92
+ },
+ {
+  "id": "A4",
+  "category": "table",
+  "question": "Does ridge regression set weights to exactly zero?",
+  "must_include": [
+   [
+    "no",
+    "not",
+    "does not",
+    "rarely"
+   ],
+   [
+    "lasso"
+   ]
+  ],
+  "sources": [
+   {
+    "page": 18,
+    "label": "Table 3.5.1"
+   }
+  ],
+  "in_book": true,
+  "reference": "No, only lasso does (Table 3.5.1, PDF p. 18).",
+  "note": "task example",
+  "attempt": 3,
+  "result": {
+   "answer": "No, ridge regression rarely sets any weight exactly to zero, as shown in Table 3.5.1 and described in Section 3.5. Lasso sets weights exactly to zero.",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    },
+    {
+     "section": "3.5 Regularisation",
+     "page": 17,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.25
+ },
+ {
+  "id": "A4",
+  "category": "table",
+  "question": "Does ridge regression set weights to exactly zero?",
+  "must_include": [
+   [
+    "no",
+    "not",
+    "does not",
+    "rarely"
+   ],
+   [
+    "lasso"
+   ]
+  ],
+  "sources": [
+   {
+    "page": 18,
+    "label": "Table 3.5.1"
+   }
+  ],
+  "in_book": true,
+  "reference": "No, only lasso does (Table 3.5.1, PDF p. 18).",
+  "note": "task example",
+  "attempt": 4,
+  "result": {
+   "answer": "No, ridge regression rarely sets any weight exactly to zero, as shown in Table 3.5.1 and described in Section 3.5. Lasso regression sets weights exactly to zero.",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    },
+    {
+     "section": "3.5 Regularisation",
+     "page": 17,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 2.18
+ },
+ {
+  "id": "A4",
+  "category": "table",
+  "question": "Does ridge regression set weights to exactly zero?",
+  "must_include": [
+   [
+    "no",
+    "not",
+    "does not",
+    "rarely"
+   ],
+   [
+    "lasso"
+   ]
+  ],
+  "sources": [
+   {
+    "page": 18,
+    "label": "Table 3.5.1"
+   }
+  ],
+  "in_book": true,
+  "reference": "No, only lasso does (Table 3.5.1, PDF p. 18).",
+  "note": "task example",
+  "attempt": 5,
+  "result": {
+   "answer": "No, according to Table 3.5.1 and section 3.5, ridge regression does not set weights exactly to zero, whereas lasso does.",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    },
+    {
+     "section": "3.5 Regularisation",
+     "page": 17,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 2.26
+ },
+ {
+  "id": "T5",
+  "category": "text",
+  "question": "Since ridge regression sets many weights to exactly zero, is it a good choice for feature selection?",
+  "must_include": [
+   [
+    "no",
+    "not",
+    "doesn't",
+    "does not",
+    "rarely"
+   ],
+   [
+    "lasso"
+   ]
+  ],
+  "pages": [
+   17,
+   18
+  ],
+  "in_book": true,
+  "note": "false premise",
+  "reference": "No. Ridge shrinks weights but rarely sets any exactly to zero; lasso does, so lasso is the one that selects features.",
+  "sources": [
+   {
+    "page": 18,
+    "label": "Table 3.5.1"
+   },
+   {
+    "page": 17,
+    "label": ""
+   }
+  ],
+  "attempt": 1,
+  "result": {
+   "answer": "No - the book says the opposite: ridge regression rarely sets any weight to exactly zero, whereas lasso regression does and is therefore used for feature selection.",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    },
+    {
+     "section": "3.5 Regularisation",
+     "page": 17,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.99
+ },
+ {
+  "id": "T5",
+  "category": "text",
+  "question": "Since ridge regression sets many weights to exactly zero, is it a good choice for feature selection?",
+  "must_include": [
+   [
+    "no",
+    "not",
+    "doesn't",
+    "does not",
+    "rarely"
+   ],
+   [
+    "lasso"
+   ]
+  ],
+  "pages": [
+   17,
+   18
+  ],
+  "in_book": true,
+  "note": "false premise",
+  "reference": "No. Ridge shrinks weights but rarely sets any exactly to zero; lasso does, so lasso is the one that selects features.",
+  "sources": [
+   {
+    "page": 18,
+    "label": "Table 3.5.1"
+   },
+   {
+    "page": 17,
+    "label": ""
+   }
+  ],
+  "attempt": 2,
+  "result": {
+   "answer": "No - the book says the opposite: ridge regression rarely sets any weight to exactly zero, whereas lasso regression sets weights exactly to zero and is used for feature selection.",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    },
+    {
+     "section": "3.5 Regularisation",
+     "page": 17,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.98
+ },
+ {
+  "id": "T5",
+  "category": "text",
+  "question": "Since ridge regression sets many weights to exactly zero, is it a good choice for feature selection?",
+  "must_include": [
+   [
+    "no",
+    "not",
+    "doesn't",
+    "does not",
+    "rarely"
+   ],
+   [
+    "lasso"
+   ]
+  ],
+  "pages": [
+   17,
+   18
+  ],
+  "in_book": true,
+  "note": "false premise",
+  "reference": "No. Ridge shrinks weights but rarely sets any exactly to zero; lasso does, so lasso is the one that selects features.",
+  "sources": [
+   {
+    "page": 18,
+    "label": "Table 3.5.1"
+   },
+   {
+    "page": 17,
+    "label": ""
+   }
+  ],
+  "attempt": 3,
+  "result": {
+   "answer": "No - the book says the opposite: ridge regression rarely sets any weight to exactly zero, whereas lasso sets weights exactly to zero and performs feature selection.",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    },
+    {
+     "section": "3.5 Regularisation",
+     "page": 17,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.65
+ },
+ {
+  "id": "T5",
+  "category": "text",
+  "question": "Since ridge regression sets many weights to exactly zero, is it a good choice for feature selection?",
+  "must_include": [
+   [
+    "no",
+    "not",
+    "doesn't",
+    "does not",
+    "rarely"
+   ],
+   [
+    "lasso"
+   ]
+  ],
+  "pages": [
+   17,
+   18
+  ],
+  "in_book": true,
+  "note": "false premise",
+  "reference": "No. Ridge shrinks weights but rarely sets any exactly to zero; lasso does, so lasso is the one that selects features.",
+  "sources": [
+   {
+    "page": 18,
+    "label": "Table 3.5.1"
+   },
+   {
+    "page": 17,
+    "label": ""
+   }
+  ],
+  "attempt": 4,
+  "result": {
+   "answer": "No - the book says the opposite: ridge regression rarely sets any weight exactly to zero, whereas lasso sets weights exactly to zero and provides feature selection.",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    },
+    {
+     "section": "3.5 Regularisation",
+     "page": 17,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.83
+ },
+ {
+  "id": "T5",
+  "category": "text",
+  "question": "Since ridge regression sets many weights to exactly zero, is it a good choice for feature selection?",
+  "must_include": [
+   [
+    "no",
+    "not",
+    "doesn't",
+    "does not",
+    "rarely"
+   ],
+   [
+    "lasso"
+   ]
+  ],
+  "pages": [
+   17,
+   18
+  ],
+  "in_book": true,
+  "note": "false premise",
+  "reference": "No. Ridge shrinks weights but rarely sets any exactly to zero; lasso does, so lasso is the one that selects features.",
+  "sources": [
+   {
+    "page": 18,
+    "label": "Table 3.5.1"
+   },
+   {
+    "page": 17,
+    "label": ""
+   }
+  ],
+  "attempt": 5,
+  "result": {
+   "answer": "No - the book says the opposite: lasso sets weights exactly to zero, while ridge does not and is instead used for stability and handling correlated features. Lasso sets weights exactly to zero, making it suitable for feature selection.",
+   "sources": [
+    {
+     "section": "3.5 Regularisation",
+     "page": 18,
+     "type": "table",
+     "label": "Table 3.5.1"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 5.99
+ }
+]

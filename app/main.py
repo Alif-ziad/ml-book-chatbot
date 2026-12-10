@@ -82,6 +82,10 @@ def ask(req: AskRequest) -> dict:
         return answer_question(question, state["retriever"])
     except LLMError as e:
         raise HTTPException(status_code=503, detail=str(e)) from e
+    except Exception as e:  # noqa: BLE001 - never a bare "Internal Server Error"
+        log.exception("unexpected error while answering: %s", question[:200])
+        raise HTTPException(status_code=500, detail="Something went wrong while answering this question; "
+                            "the details are in the server log.") from e
 
 
 @app.get("/health")

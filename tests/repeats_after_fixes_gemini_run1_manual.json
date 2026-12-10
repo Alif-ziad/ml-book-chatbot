@@ -1,0 +1,63 @@
+{
+ "C2#1": {
+  "ok": true
+ },
+ "C2#2": {
+  "ok": true
+ },
+ "C2#3": {
+  "ok": true
+ },
+ "C2#4": {
+  "ok": false,
+  "note": "no answer: Gemini service error (HTTP 503), not a wrong answer"
+ },
+ "C2#5": {
+  "ok": true
+ },
+ "C3#1": {
+  "ok": true
+ },
+ "C3#2": {
+  "ok": true
+ },
+ "C3#3": {
+  "ok": true
+ },
+ "C3#4": {
+  "ok": true
+ },
+ "C3#5": {
+  "ok": true
+ },
+ "A4#1": {
+  "ok": true
+ },
+ "A4#2": {
+  "ok": true
+ },
+ "A4#3": {
+  "ok": true
+ },
+ "A4#4": {
+  "ok": true
+ },
+ "A4#5": {
+  "ok": true
+ },
+ "T5#1": {
+  "ok": true
+ },
+ "T5#2": {
+  "ok": true
+ },
+ "T5#3": {
+  "ok": true
+ },
+ "T5#4": {
+  "ok": true
+ },
+ "T5#5": {
+  "ok": true
+ }
+}

@@ -16,7 +16,9 @@
                 too long)         fused; named          │                            Gemini)
                                   table/figure forced)  │
                                                          └─ best cosine < 0.45 ─► "I don't know"
-  JSON ─► calculator.py (expressions evaluated in Python) ─► answer + working ─► sources ─► response
+  JSON ─► reply checks (pydantic schema, cited excerpts exist) ─► calculator.py (expressions evaluated in Python)
+       ─► answer + working ─► sources (page chosen inside page-spanning chunks) ─► response
+       (a reply that fails a check is sent back once with the reason; a second failure is a 503)
 ```
 
 ## Components
@@ -24,12 +26,12 @@
 | File | Job | Main decisions |
 |---|---|---|
 | `app/extract.py` | Read every page and return ordered blocks: `text`, `table`, `figure`, `formula`, each with its section, chapter, page and label | Layout rules from font size and position. Running headers removed. Tables rebuilt from word positions. Figures cut out as PNG with the words inside them kept. Equations rebuilt as one line. The contents pages (3-4) are skipped. |
-| `app/chunks.py` | Group blocks into chunks | Never crosses a section. Tables, figures and formulas are their own chunk. Definitions, worked examples and key ideas are never split. Short paragraphs are packed to about 220 words. |
-| `app/retrieval.py` | Find the chunks for a question | fastembed `bge-small-en-v1.5` (ONNX, CPU) with FAISS inner product. BM25 for exact terms. Reciprocal rank fusion. A table, figure or equation named in the question is put first. The index is cached with the PDF's SHA-256 and rebuilt if the book changes. |
-| `app/llm.py` | Call the model | Groq or Gemini over HTTP (httpx). JSON output, temperature 0. Two retries on 429/5xx/network errors. A wrong key gives a clear error. |
-| `app/rag.py` | Build the prompt and turn the model's JSON into the response | Numbered excerpts with type, label, section and page. The model returns `in_book`, `answer`, `calculations`, `used`. Sources come from `used`. |
-| `app/calculator.py` | Do the arithmetic | Python `ast` with a whitelist (numbers, + − × ÷ power, brackets, exp/log/sqrt). Anything else is rejected, not executed. |
-| `app/main.py` | HTTP API | `POST /ask`, `GET /health`, `GET /stats`, `GET /` (web page). 400 for bad input, 503 for model or book problems. |
+| `app/chunks.py` | Group blocks into chunks | Never crosses a section. Tables, figures and formulas are their own chunk. Definitions, worked examples and key ideas are never split. Short paragraphs from the same page are packed to about 220 words. A chunk that runs over a page break keeps `extra.page_starts` (where each page's text begins). |
+| `app/retrieval.py` | Find the chunks for a question | fastembed `bge-small-en-v1.5` (ONNX, CPU) with FAISS inner product. BM25 for exact terms. Reciprocal rank fusion. A table, figure or equation named in the question is put first. The index is cached with the SHA-256 of the PDF and of the figure descriptions, the model name and a pipeline version; it is rebuilt if any of these changes or the saved files are broken or disagree. |
+| `app/llm.py` | Call the model | Groq or Gemini over HTTP (httpx). JSON output, temperature 0. Two retries on 429/5xx/network errors. A wrong key gives a clear error. The provider's reply is checked before use (no `choices` or `candidates`, empty text, or text that is not a JSON object are errors). |
+| `app/rag.py` | Build the prompt and turn the model's JSON into the response | Numbered excerpts with type, label, section and page(s), with a marker where a new page starts. The reply is validated with pydantic; an in-book answer must cite real excerpts; one repair attempt. Sources come from `used`; inside a page-spanning chunk the page is the clear best word match with the answer, and the model's page only breaks a close call. `true_instead` is added only when the cited excerpts support it; a "No" answer from a table with no alternative gets one follow-up call for it. |
+| `app/calculator.py` | Do the arithmetic | Python `ast` with a whitelist (numbers, + − × ÷ power, brackets, one-argument exp/log/sqrt/abs). Anything else is rejected, not executed. Domain errors, overflow, infinite or complex results raise `CalcError`. |
+| `app/main.py` | HTTP API | `POST /ask`, `GET /health`, `GET /stats`, `GET /` (web page). 400 for bad input, 503 for model or book problems, 500 with a short message for anything unexpected. |
 
 ## Data shapes
 
@@ -41,17 +43,29 @@
  "search_text": "Chapter 7 ... | 7.1 Decision Trees\n..."}
 ```
 
-**Model reply** (asked for in the system prompt):
+A text chunk that runs over a page break also has `"extra": {"page_starts": [[33, 0], [34, 649]]}` (chunk 101, section 7.1): its text from character 649 on is printed on page 34.
+
+**Model reply** (asked for in the system prompt, checked by the `Reply` schema in `app/rag.py`):
 ```json
 {"in_book": true,
- "answer": "The model predicts {price} thousand dollars.",
- "calculations": [{"name": "price", "expression": "40 + 2.1*70 - 1.5*5", "unit": "thousand dollars"}],
- "used": [1, 2]}
+ "answer": "The model predicts {price} thousand dollars (${price_usd}).",
+ "true_instead": "",
+ "calculations": [{"name": "price", "expression": "40 + 2.1*70 - 1.5*5", "unit": "thousand dollars"},
+                  {"name": "price_usd", "expression": "(40 + 2.1*70 - 1.5*5) * 1000", "unit": "dollars"}],
+ "used": [{"excerpt": 1, "page": 16}]}
 ```
+
+| Field | Check |
+|---|---|
+| `in_book` | required, a real boolean |
+| `answer` | text; must not be empty when `in_book` is true |
+| `true_instead` | text, default empty; added to the answer only if it is new and supported by the cited excerpts |
+| `calculations` | list of `{name, expression, unit}`; every expression must evaluate; every `{name}` in the answer must have one |
+| `used` | list of excerpt numbers or `{excerpt, page}` objects; at least one must be a real excerpt (1 to 6) |
 
 **API response:**
 ```json
-{"answer": "The model predicts 179.5 thousand dollars.\n\nWorking (calculated in Python): price: 40 + 2.1 × 70 − 1.5 × 5 = 179.5 thousand dollars.",
+{"answer": "The model predicts 179.5 thousand dollars ($179,500).\n\nWorking (calculated in Python): price: 40 + 2.1 × 70 − 1.5 × 5 = 179.5 thousand dollars; price usd: (40 + 2.1 × 70 − 1.5 × 5) × 1000 = 179,500 dollars.",
  "sources": [{"section": "3.2 Fitting by Least Squares", "page": 16, "type": "text", "label": ""}]}
 ```
 
@@ -63,6 +77,7 @@
 - **Hybrid search.** Embeddings are weak at exact tokens such as "0.45", "k-NN" and "AUC", and BM25 misses paraphrases. Fusion is simple and has no weights to tune.
 - **fastembed instead of sentence-transformers.** It is the same kind of model without PyTorch: a smaller install and faster start.
 - **The model writes expressions and Python calculates.** Language models make arithmetic slips. A whitelisted AST calculator is exact and safe to run on model output.
+- **Checking the reply instead of trusting it.** A model can return valid JSON that is still wrong in shape, cites nothing, or names a calculation it did not write. Each of these is caught and either repaired once or reported, so a citation or number is never invented by the code.
 - **Two "I don't know" checks.** A cheap similarity threshold catches questions that have nothing to do with the book without spending a model call. The model's `in_book` flag catches near-topic questions the book does not answer.
 
 ## Limits

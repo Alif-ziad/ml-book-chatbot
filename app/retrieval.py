@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
 import re
 from collections import Counter
@@ -19,6 +20,10 @@ import numpy as np
 
 from .chunks import Chunk, build_chunks, labels_in, load_chunks, save_chunks
 from .config import settings
+
+# Raise this when extraction or the chunk format changes, so old saved indexes are rebuilt.
+PIPELINE_VERSION = 2
+log = logging.getLogger("bookbot")
 
 TOKEN_RE = re.compile(r"[a-z0-9]+(?:[-.][a-z0-9]+)*")
 STOP = set("""a an and are as at be by can do does for from how i if in into is it its of on or
@@ -77,18 +82,29 @@ class Retriever:
 
         return TextEmbedding(model_name=settings.embedding_model, cache_dir=str(settings.model_cache))
 
+    @staticmethod
+    def expected_meta(pdf_path: Path, desc_path: Path) -> dict:
+        """What a saved index must match to be reused: the book, the figure descriptions,
+        the embedding model and the pipeline version."""
+        return {"book_sha256": _sha256(pdf_path),
+                "figure_descriptions_sha256": _sha256(desc_path) if desc_path.exists() else "",
+                "embedding_model": settings.embedding_model,
+                "pipeline_version": PIPELINE_VERSION}
+
     @classmethod
-    def build(cls, pdf_path: Path | None = None, out_dir: Path | None = None) -> "Retriever":
+    def build(cls, pdf_path: Path | None = None, out_dir: Path | None = None,
+              desc_path: Path | None = None, figures_dir: Path | None = None) -> "Retriever":
         from .extract import parse_document
 
         pdf_path = Path(pdf_path or settings.book_path)
         out_dir = Path(out_dir or settings.processed_dir)
+        desc_path = Path(desc_path or settings.figure_descriptions)
         if not pdf_path.exists():
             raise RuntimeError(f"Book not found at {pdf_path}. Put the PDF there or set BOOK_PATH.")
-        blocks = parse_document(pdf_path, settings.figures_dir)
+        blocks = parse_document(pdf_path, figures_dir or settings.figures_dir)
         desc = {}
-        if settings.figure_descriptions.exists():
-            desc = {k: v for k, v in json.loads(settings.figure_descriptions.read_text(encoding="utf-8")).items()
+        if desc_path.exists():
+            desc = {k: v for k, v in json.loads(desc_path.read_text(encoding="utf-8")).items()
                     if not k.startswith("_")}
         chunks = build_chunks(blocks, desc)
         embedder = cls._embedder()
@@ -98,20 +114,34 @@ class Retriever:
         save_chunks(chunks, out_dir / "chunks.json")
         np.save(out_dir / "vectors.npy", vectors)
         (out_dir / "index_meta.json").write_text(json.dumps({
-            "book_sha256": _sha256(pdf_path), "embedding_model": settings.embedding_model,
-            "chunks": len(chunks)}, indent=1), encoding="utf-8")
+            **cls.expected_meta(pdf_path, desc_path), "chunks": len(chunks),
+            "vector_shape": list(vectors.shape)}, indent=1), encoding="utf-8")
         return cls(chunks, vectors, embedder)
 
     @classmethod
-    def load_or_build(cls) -> "Retriever":
-        d = settings.processed_dir
+    def load_or_build(cls, pdf_path: Path | None = None, out_dir: Path | None = None,
+                      desc_path: Path | None = None, figures_dir: Path | None = None) -> "Retriever":
+        """Reuse the saved index if it matches the book, the figure descriptions, the model and the
+        pipeline version, and its files agree with each other; otherwise rebuild it."""
+        pdf_path = Path(pdf_path or settings.book_path)
+        d = Path(out_dir or settings.processed_dir)
+        desc_path = Path(desc_path or settings.figure_descriptions)
         meta_p, chunks_p, vec_p = d / "index_meta.json", d / "chunks.json", d / "vectors.npy"
-        if meta_p.exists() and chunks_p.exists() and vec_p.exists() and settings.book_path.exists():
-            meta = json.loads(meta_p.read_text(encoding="utf-8"))
-            if meta.get("book_sha256") == _sha256(settings.book_path) and \
-                    meta.get("embedding_model") == settings.embedding_model:
-                return cls(load_chunks(chunks_p), np.load(vec_p), cls._embedder())
-        return cls.build()
+        if meta_p.exists() and chunks_p.exists() and vec_p.exists() and pdf_path.exists():
+            try:
+                meta = json.loads(meta_p.read_text(encoding="utf-8"))
+                expected = cls.expected_meta(pdf_path, desc_path)
+                if all(meta.get(k) == v for k, v in expected.items()):
+                    chunks, vectors = load_chunks(chunks_p), np.load(vec_p)
+                    if vectors.ndim == 2 and len(chunks) == vectors.shape[0] == meta.get("chunks") \
+                            and all(c.id == i for i, c in enumerate(chunks)):
+                        return cls(chunks, vectors, cls._embedder())
+                    log.warning("saved index files do not agree with each other; rebuilding")
+                else:
+                    log.info("book, figure descriptions, model or pipeline changed; rebuilding the index")
+            except Exception as e:  # noqa: BLE001 - a corrupt cache is rebuilt, not fatal
+                log.warning("saved index could not be read (%s); rebuilding", e)
+        return cls.build(pdf_path, d, desc_path, figures_dir)
 
     # ------------------------------------------------------------------ searching
     def search(self, query: str, k: int | None = None) -> list[Hit]:

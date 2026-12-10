@@ -1,0 +1,72 @@
+[
+ {
+  "id": "A1",
+  "category": "table",
+  "question": "Which algorithms are slow to scale to big data?",
+  "must_include": [
+   [
+    "k-nearest",
+    "k-nn"
+   ],
+   [
+    "svm"
+   ]
+  ],
+  "must_not_include": [
+   "it is false",
+   "not slow",
+   "are fast"
+  ],
+  "sources": [
+   {
+    "page": 47,
+    "label": "Table A.1.1"
+   }
+  ],
+  "in_book": true,
+  "reference": "k-NN and kernel SVM (Table A.1.1, PDF p. 47).",
+  "note": "task example",
+  "attempt": 1,
+  "result": {
+   "answer": "According to Table A.1.1, the algorithms that are slow to scale to big data are k-nearest neighbours and Kernel SVM.",
+   "sources": [
+    {
+     "section": "A.1 Algorithm Selection Guide",
+     "page": 47,
+     "type": "table",
+     "label": "Table A.1.1"
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 1.83
+ },
+ {
+  "id": "A2",
+  "category": "figure",
+  "question": "Loan tree: income above 40k, debt ratio 0.5. Approve?",
+  "must_include": [
+   [
+    "reject"
+   ]
+  ],
+  "sources": [
+   {
+    "page": 33,
+    "label": "Figure 7.1.1"
+   }
+  ],
+  "in_book": true,
+  "reference": "No, reject (Figure 7.1.1, PDF p. 33).",
+  "note": "task example",
+  "attempt": 1,
+  "result": {
+   "answer": "HTTP 503: {\"detail\":\"Groq: the free quota for this model is used up for now (try again in about 12 minutes). Set another model in .env (e.g. GEMINI_MODEL) or use another provider.\"}",
+   "sources": []
+  },
+  "answer_ok": false,
+  "source_ok": false,
+  "seconds": 0.62
+ }
+]

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 try:
@@ -30,9 +30,9 @@ class Settings:
     min_similarity: float = float(os.getenv("MIN_SIMILARITY", "0.45"))
 
     llm_provider: str = os.getenv("LLM_PROVIDER", "groq").lower()      # groq | gemini
-    groq_api_key: str = os.getenv("GROQ_API_KEY", "")
+    groq_api_key: str = field(default=os.getenv("GROQ_API_KEY", ""), repr=False)  # never printed
     groq_model: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
-    gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
+    gemini_api_key: str = field(default=os.getenv("GEMINI_API_KEY", ""), repr=False)  # never printed
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     llm_timeout: float = float(os.getenv("LLM_TIMEOUT", "60"))
 

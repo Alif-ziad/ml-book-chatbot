@@ -1,0 +1,33 @@
+{
+ "A3": {
+  "ok": true
+ },
+ "C1": {
+  "ok": true
+ },
+ "C2": {
+  "ok": true
+ },
+ "C3": {
+  "ok": true
+ },
+ "C4": {
+  "ok": true,
+  "note": "uses the book's printed 220 and 235; no working shown"
+ },
+ "C5": {
+  "ok": true
+ },
+ "C6": {
+  "ok": true
+ },
+ "C7": {
+  "ok": true
+ },
+ "C8": {
+  "ok": true
+ },
+ "C9": {
+  "ok": true
+ }
+}

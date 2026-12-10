@@ -14,6 +14,7 @@
 | Codex, second audit (11 Dec) | A re-audit of `c7d11af` with an updated checklist: an answer with facts from both pages of a chunk lost its second page, a cache with the wrong vector width was accepted, a malformed placeholder (`{price-usd}`) passed, and the support check accepted a table sentence that gave a property to the wrong method. |
 | Claude Code, after the second audits | Fixing those four, plus whole-number percentages and token counts that missed the repair and follow-up calls; 22 more offline tests; a live check of the follow-up call; a final 41-question run on Gemini. |
 | Claude Code, third audit (11 Dec) | A re-audit of `1c72456`. It found that nested powers could keep the server busy for minutes, intervals such as `[0, 1]` were deleted from answers, very small results were shown as 0, two problems in the token statistics, and that the table check had been tested on one table only. All fixed except the table check's limits, which are now documented and kept as 7 `xfail` tests; 31 more offline tests; 8 live answers on Gemini. |
+| Claude Code, fourth audit (11 Dec) | A re-audit of `aae2e79`: a fresh clone, 164 answers on 16 threads, the test questions against the book, the figure descriptions. It found four stale sentences in the docs, a broken character in a question that gave HTTP 500 instead of 400, and two lines in `app/extract.py` that had lost their line breaks. All three fixed. |
 | TODO (Alif): any other tool (ChatGPT, Copilot, ...) or "none" | |
 
 ## Which parts AI wrote, and which I wrote or changed

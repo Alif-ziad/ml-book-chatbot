@@ -150,7 +150,9 @@ def merge_equations(lines: list[Line]) -> list[Line]:
         main = next((ln for ln in band if "=" in ln.text), band[0])
         others = sorted((ln for ln in band if ln is not main), key=lambda ln: ln.y0)
         text = _formula_text(main)
-        if len(others) >= 2 and others[-1].y0 - others[0].y0 > 3 and                 min(others[0].x1, others[-1].x1) > max(others[0].x0, others[-1].x0):
+        stacked = (len(others) >= 2 and others[-1].y0 - others[0].y0 > 3
+                   and min(others[0].x1, others[-1].x1) > max(others[0].x0, others[-1].x0))
+        if stacked:
             # "sigmoid(z) =" on the left, then a stacked fraction: 1 over (1 + e^(-z))
             num = " ".join(_formula_text(o) for o in others[:-1])
             text = f"{text} ({num}) / ({_formula_text(others[-1])})"
@@ -304,7 +306,9 @@ def parse_document(pdf_path: str | Path, figures_dir: str | Path | None = None) 
                 if ln.used or ln.y0 < top:
                     continue
                 wide_body = ln.size >= BODY_MIN_SIZE and ln.x1 - ln.x0 > 250
-                if wide_body or ln.size >= HEADING_MIN_SIZE or CAPTION_RE.match(ln.text)                         or re.match(r"(Worked Example|Key Idea|Definition)\b", ln.text)                         or ln.y0 - prev_y1 > (30 if not rows else 16):
+                if (wide_body or ln.size >= HEADING_MIN_SIZE or CAPTION_RE.match(ln.text)
+                        or re.match(r"(Worked Example|Key Idea|Definition)\b", ln.text)
+                        or ln.y0 - prev_y1 > (30 if not rows else 16)):
                     break
                 rows.append(ln)
                 prev_y1 = max(prev_y1, ln.y1)

@@ -109,6 +109,12 @@ def test_too_long_question_is_rejected(client):
     assert client.post("/ask", json={"question": "x" * 1001}).status_code == 400
 
 
+def test_question_with_a_broken_character_is_rejected(client):
+    r = client.post("/ask", content=b'{"question": "What is overfitting? \\ud800"}',
+                    headers={"Content-Type": "application/json"})
+    assert r.status_code == 400 and "not valid text" in r.json()["detail"]
+
+
 @needs_book
 def test_answer_has_sources_in_the_required_shape(client):
     r = client.post("/ask", json={"question": "Which algorithms do not scale well to big data?"})

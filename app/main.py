@@ -76,6 +76,10 @@ def ask(req: AskRequest) -> dict:
     if len(question) > settings.max_question_chars:
         raise HTTPException(status_code=400,
                             detail=f"The question is too long ({len(question)} characters; the limit is {settings.max_question_chars}).")
+    try:
+        question.encode("utf-8")
+    except UnicodeEncodeError:  # JSON can carry a broken character ("\ud800") that no text encoding accepts
+        raise HTTPException(status_code=400, detail="The question contains a character that is not valid text.") from None
     if state["retriever"] is None:
         raise HTTPException(status_code=503, detail=f"The book is not loaded: {state['error']}")
     try:

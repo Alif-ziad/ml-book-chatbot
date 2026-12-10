@@ -14,7 +14,7 @@ POST /ask   {"question": "Which algorithms in the book do not scale well to big 
 
 ## How to run
 
-You need Python 3.11+ and a free key for **Groq** (default model `openai/gpt-oss-120b`) or **Google Gemini** (default model `gemini-3.5-flash-lite`). Both were tested; see `TEST_REPORT.md`.
+You need Python 3.11+ and a free key for **Groq** (default model `openai/gpt-oss-120b`) or **Google Gemini** (default model `gemini-3.5-flash-lite`). Both were tested. Gemini answered all 41 test questions after the fixes. Groq was tested on earlier code, until its free daily quota ran out (see `TEST_REPORT.md`).
 
 ```bash
 python -m venv .venv
@@ -59,7 +59,7 @@ docker run -p 8000:8000 --env-file .env -v "${PWD}/data/Machine_Learning_Essenti
 ```
 
 **Tests:**
-- `python -m pytest -q` runs 139 tests (`tests/test_app.py`, `tests/test_checks.py`) with no API key: the model is replaced by a fake. 132 pass. The other 7 are marked `xfail`: they record sentences that the table check judges wrongly today (see "What doesn't work well"). The first run needs the internet once, to download the 65 MB embedding model.
+- `python -m pytest -q` runs 140 tests (`tests/test_app.py`, `tests/test_checks.py`) with no API key: the model is replaced by a fake. 133 pass. The other 7 are marked `xfail`: they record sentences that the table check judges wrongly today (see "What doesn't work well"). The first run needs the internet once, to download the 65 MB embedding model.
 - `python scripts/evaluate.py --out results_mine` runs the 41 test questions against the real model and writes `tests/results_mine.md`. Add `--via-http http://127.0.0.1:8000` to test a running server, `--only C2,C3 --repeat 5` to repeat questions (every attempt is kept), and `--resume` to continue a run that stopped on a quota error. Results are saved after every question.
 - Saved runs (see `TEST_REPORT.md`):
   - `tests/results_groq.md` and `tests/results_gemini.md`: 10 Dec, the first 25 questions, before the fixes;
@@ -157,7 +157,7 @@ If an answer starts with "No", cites a table and leaves the field empty, the mod
 ## What doesn't work well
 
 - **Figure answers depend on the written descriptions.** A new book would need new ones. Values read off a plot ("about 0.17") are approximate.
-- **The layout rules are tuned to this book.** They rely on its font sizes, caption style and margins, so another PDF may need new numbers in `app/extract.py`.
+- **The layout rules are tuned to this book.** They rely on its font sizes, caption style and margins, so another PDF may need new numbers in `app/extract.py`. Three compound words that are broken over two lines lose their hyphen ("two-dimensional" becomes "twodimensional", also "gradient-descent" and "seventy-five"); the other 37 broken words are joined correctly.
 - **Page choice inside a chunk that runs over a page break uses word overlap.** If a fact's words are spread evenly over both pages, both pages can be cited. An answer with facts from both pages cites both only when the model names both pages.
 - **The check on the added "true instead" sentence works on words and table cells.** It was built on Table 3.5.1, where all 11 test sentences are judged right. On 24 sentences about seven tables, it judged 17 right. It accepted 6 false sentences and dropped 1 true one. Examples:
   - "Linear regression is slow to scale to big data" is accepted: Table A.1.1 says "yes", and a "yes" cell is only checked for the word "not";

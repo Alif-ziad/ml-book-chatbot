@@ -20,12 +20,12 @@
   - three loan-tree boundary cases: income exactly 40k with and without a guarantor, debt ratio exactly 0.45 (D1-D3);
   - four calculations with numbers the book does not print (C6-C9);
   - two questions whose topic is in the book but whose detail is not: the random seed behind Figure 3.3.1 and scikit-learn's default number of trees (N6-N7). I checked that the book gives neither.
-- **`scripts/evaluate.py`** sends every question to the running API over HTTP and checks two things automatically:
+- **`scripts/evaluate.py`** sends every question to the running API over HTTP (or, without `--via-http`, straight to the Python code) and checks two things automatically:
   - **Answer:** the key words or numbers appear in it, and no listed wrong phrase does. This catches answers such as "It is false that k-NN and kernel SVM are slow". For not-in-book questions the answer must be "I don't know" with no sources.
   - **Source:** one returned source has the expected page **and** label on the same entry.
 - **Manual review.** Every answer was also read against its reference answer. These judgments are kept apart from the automatic ones, in `tests/*_manual.json`, and shown in the "Manual" column. TODO (Alif): the manual judgments were made by Claude Code during the fix round; check them yourself.
 - **Repeats.** Questions that failed before were asked 3 to 5 more times. Every attempt is kept, including failures.
-- **Offline tests:** `python -m pytest -q` runs 139 tests with a fake model: 132 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
+- **Offline tests:** `python -m pytest -q` runs 140 tests with a fake model: 133 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
   - the pages cited for page-spanning chunks, including an answer with facts from both pages;
   - calculator failures, very large numbers (also nested powers), percentages and very small results;
   - malformed model replies and provider replies, including braces that are not a valid placeholder;
@@ -34,6 +34,21 @@
   - index rebuilding after a figure description changes, and for broken caches (wrong vector width, values that are not numbers);
   - token counts over a corrected reply (also one that was not JSON) and the follow-up, and `/stats` with a cut-off log line;
   - the evaluator itself.
+
+## Fourth audit (11 December 2026, early morning)
+
+Claude Code audited commit `aae2e79`. No problem was found in the answers or in the earlier fixes. Checks that passed:
+- a fresh clone from GitHub, with only the book added and no API keys, built the index and passed the offline tests;
+- 164 answers on 16 threads at once (fake model) gave no errors, and every search result was the same as one at a time;
+- for all 41 test questions, the reference answer's required words are on the page the question should cite;
+- every value that a figure description reads off a plot is marked "about".
+
+Fixed:
+- four stale sentences in these documents;
+- a question with a broken character (`\ud800`) gave HTTP 500; it now gets 400;
+- two lines in `app/extract.py` that had lost their line breaks were reformatted (the extracted blocks are identical before and after).
+
+Not changed: three compound words lose their hyphen (see README). Fixing that would change the index that the full 41-question run used.
 
 ## Third audit (11 December 2026, early morning)
 
@@ -51,7 +66,7 @@ The fixes are listed under "Smaller problems" below.
 - the new bracket rule removes text only where the old rule did, and also "[excerpts 1, 2]", which no saved answer contains;
 - none of the 237 saved answers shows a removed interval.
 
-**Live check on Gemini after the fixes** (`tests/after_third_audit_gemini.md`, `tests/after_third_audit_c9_repeats_gemini.md`):
+**Live check on Gemini after the fixes**, asked straight to the Python code, not over HTTP (`tests/after_third_audit_gemini.md`, `tests/after_third_audit_c9_repeats_gemini.md`):
 
 | Questions | Automatic check | Correct by hand | Notes |
 |---|---|---|---|
@@ -191,7 +206,7 @@ Their answers are in `tests/results_groq.*` and `tests/results_gemini.*`. These 
 - Each chunk now records where every page's text starts.
 - The cited page is the one whose text shares clearly the most words with the answer. The model's choice only breaks a close call.
 - The second audits found that this rule dropped a second page when an answer used facts from both pages. Now a second page that the model also names is kept when a sentence uses words printed only on that page.
-- In run 2 and all repeats, T1, P1, P2 and P3 cite the right page. Five offline tests check this.
+- In run 2 and all repeats, T1, P1, P2 and P3 cite the right page. Seven offline tests check this.
 
 ### 2. "I don't know" for questions the book can answer
 
@@ -245,7 +260,7 @@ The two detail questions (N6, N7) are still refused, and C9 was correct in all 4
 ## Limits of this test
 
 - **The questions were written by us** (Claude Code drafted them; the four task examples are from the task). Questions from someone else may be harder.
-- **The final code was fully tested on Gemini flash-lite only.** Groq, the demo model, ran out of free quota on 10 December and was not run again (see above).
+- **The full 41-question run was on Gemini flash-lite only**, with commit `1c72456`. Groq, the demo model, ran out of free quota on 10 December and was not run again (see above). The later commits were checked with the offline tests and 8 live answers.
 - **Answers vary between runs** even at temperature 0. That is why the repeats are reported with every attempt.
 - **The manual review was done by an AI assistant**, not by a second person.
 - **After the third audit only 8 answers were asked live** (5 questions and 3 repeats). The reasons the full run was not repeated are under "Third audit" above.

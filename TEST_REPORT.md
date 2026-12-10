@@ -53,9 +53,9 @@
 | 11 Dec, 3:35-3:40 | `ebb6396` | Gemini | all 41 questions | 40 of 41 (B5 said "I don't know") |
 | 11 Dec, about 3:42 | `619a6f8` | Gemini | A4 and B5 five times each | 10 of 10 |
 | 11 Dec, 3:44-3:47 | `619a6f8` | Gemini | all 41 questions; Gemini's free daily quota ran out at the 26th | 25 of the 25 answered |
-| 11 Dec, 4:35-4:36 | `ed1a239` | Groq | A1-A4, B5 and C9; Groq's daily token quota ran out at A4 | 3 of the 3 answered (A1-A3) |
+| 11 Dec, 4:35-4:36 | `ed1a239` | Groq | planned A1-A4, B5 and C9; asked A1-A4; Groq's daily token quota ran out at A4, so B5 and C9 were not asked | A1-A3 right; A4 got a quota error (not a completed run) |
 
-`619a6f8` is the code of the last live runs. Its full run stopped at question 26 (C1) on Gemini's daily quota, so C1-C9 and N1-N7 were last asked on `ebb6396`. The only change between the two is the word-form check in "Full re-runs" below, which does not touch calculations or "I don't know". The current code, `ed1a239`, differs from `619a6f8` only in the calculator (see "Codex audit of `f30b8f2`" and "Codex audit of `1eddc8d`"). The calculator was checked offline. Its only live answers are A1-A3 on Groq (below); A4, B5 and C9 got Groq's quota message. All 197 worked calculations in the saved answers show the same numbers with it.
+The current code is `ed1a239`. Its only live run is the Groq run in the last row: A1-A3 were right, A4 got Groq's quota error, and B5 and C9 were not asked. There is no full 41-question run of the current code. The last full-suite attempt was on Gemini with `619a6f8`. It stopped at question 26 (C1) on Gemini's daily quota, so C1-C9 and N1-N7 were last asked on `ebb6396`. The only change between `ebb6396` and `619a6f8` is the word-form check in "Full re-runs" below, which does not touch calculations or "I don't know". `ed1a239` differs from `619a6f8` only in the calculator (see "Codex audit of `f30b8f2`" and "Codex audit of `1eddc8d`"), which was otherwise checked offline: all 199 worked calculations in the saved answers (197 from earlier runs and 2 from the Groq run) show the same numbers with it.
 
 ## Codex audit of `1eddc8d` (11 December 2026, about 4:20 AM)
 

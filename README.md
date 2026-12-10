@@ -14,7 +14,7 @@ POST /ask   {"question": "Which algorithms in the book do not scale well to big 
 
 ## How to run
 
-You need Python 3.11+ and a free key for Groq (default model `openai/gpt-oss-120b`) or Google Gemini (default model `gemini-3.5-flash-lite`). Both were tested. After the fixes, Gemini completed three runs of all 41 test questions (41, 40 and 40 of 41, on earlier commits). A fourth run, on `619a6f8`, stopped when Gemini's daily quota ran out: 25 of the 25 questions it reached were right. The calculator was changed after that run and was checked offline only. Groq answered the four task examples and the hardest calculation (C9) with commit `75772f7`, until its free daily quota ran out again; with the current code it answered A1-A3 right before the quota ran out once more (see `TEST_REPORT.md`).
+You need Python 3.11+ and a free key for Groq (default model `openai/gpt-oss-120b`) or Google Gemini (default model `gemini-3.5-flash-lite`). Both were tested. After the fixes, Gemini completed three runs of all 41 test questions (41, 40 and 40 of 41, on earlier commits). A fourth run, on `619a6f8`, stopped when Gemini's daily quota ran out: 25 of the 25 questions it reached were right. The calculator was changed after that run. Apart from the Groq answers below, it was checked offline. Groq answered the four task examples and the hardest calculation (C9) with commit `75772f7`, until its free daily quota ran out again; with the current code it answered A1-A3 right, and the quota ran out once more at A4, so B5 and C9 were not asked (see `TEST_REPORT.md`).
 
 ```bash
 python -m venv .venv

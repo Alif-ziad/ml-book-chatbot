@@ -127,6 +127,17 @@ def _content_words(text: str) -> set[str]:
     return {w for w in CONTENT_WORD.findall(text.lower()) if w not in _COMMON}
 
 
+def _stem(word: str) -> str:
+    """Drop a plural or verb "s" ("sets" -> "set", "weights" -> "weight"), so a change of form is not news."""
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+
+
+def _new_words(sentence: str, answer: str) -> set[str]:
+    """Content words of the sentence whose stem is not in the answer (short words of the answer count too)."""
+    said = {_stem(w) for w in re.findall(r"[a-z][a-z\-]+", answer.lower())}
+    return {w for w in _content_words(sentence) if _stem(w) not in said}
+
+
 def _sentences(text: str) -> list[str]:
     return [s for s in re.split(r"(?<=[.!?])\s+|\n+", text) if s.strip()]
 
@@ -368,8 +379,8 @@ def _build_answer(reply: Reply, hits: list[Hit]) -> dict:
         words = _content_words(extra)
         # added when it is a full sentence (not a bare name such as "Lasso"), says at least one thing the answer
         # does not (one new word is enough: "Lasso sets weights exactly to zero." after an answer that already
-        # says "rarely sets any weight exactly to zero"), and the cited excerpts back it
-        if len(words) < 3 or not words - _content_words(answer):
+        # says "rarely sets any weight exactly to zero"; "sets" after "set" is not new), and the cited excerpts back it
+        if len(words) < 3 or not _new_words(extra, answer):
             log.info("true_instead not added (a bare name, or nothing new): %s", extra)
         elif _supported(extra, hits_used):
             answer = answer.rstrip() + " " + extra[0].upper() + extra[1:] + ("" if extra.endswith(".") else ".")

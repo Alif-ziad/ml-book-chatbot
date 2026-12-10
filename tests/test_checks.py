@@ -490,6 +490,18 @@ def test_a_bare_name_or_a_repeat_is_not_added(api):
 
 
 @needs_book
+def test_a_repeat_in_another_word_form_is_not_added(api):
+    """The full run on ebb6396 (Gemini): the answer already named lasso, and "Lasso regression sets weights
+    exactly to zero." was added only because "sets" differed from "set"; the answer then said it twice."""
+    answer = ("No - the book says the opposite: according to Table 3.5.1, ridge regression does not set weights "
+              "exactly to zero, whereas lasso does.")
+    first = lambda u: {"in_book": True, "answer": answer, "true_instead": "Lasso regression sets weights exactly to zero.",
+                       "calculations": [], "used": [_table_excerpt(u, "Table 3.5.1")]}
+    r = api(first).post("/ask", json={"question": "Does ridge regression set weights to exactly zero?"})
+    assert r.json()["answer"] == answer
+
+
+@needs_book
 def test_follow_up_that_the_excerpts_do_not_support_is_dropped(api):
     first = lambda u: {"in_book": True, "answer": "No, ridge regression does not set weights exactly to zero.",
                        "true_instead": "", "calculations": [], "used": [_table_excerpt(u, "Table 3.5.1")]}

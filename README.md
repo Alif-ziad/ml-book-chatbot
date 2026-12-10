@@ -14,7 +14,7 @@ POST /ask   {"question": "Which algorithms in the book do not scale well to big 
 
 ## How to run
 
-You need Python 3.11+ and a free key for Groq (default model `openai/gpt-oss-120b`) or Google Gemini (default model `gemini-3.5-flash-lite`). Both were tested. After the fixes, Gemini completed three runs of all 41 test questions (41, 40 and 40 of 41, on earlier commits). A fourth run, on `619a6f8`, stopped when Gemini's daily quota ran out: 25 of the 25 questions it reached were right. The calculator was changed after that run. Apart from the Groq answers below, it was checked offline. Groq answered the four task examples and the hardest calculation (C9) with commit `75772f7`, until its free daily quota ran out again; with `ed1a239` it answered A1-A3 right before the quota ran out at A4, and in a later run B5 was right, A4 did not name lasso and C9 got a quota error. The cause of the A4 miss is fixed in `19a3e24`, which has not been asked anything live yet (see `TEST_REPORT.md`).
+You need Python 3.11+ and a free key for Groq (default model `openai/gpt-oss-120b`) or Google Gemini (default model `gemini-3.5-flash-lite`). Both were tested. After the fixes, Gemini completed three runs of all 41 test questions (41, 40 and 40 of 41, on earlier commits). A fourth run, on `619a6f8`, stopped when Gemini's daily quota ran out: 25 of the 25 questions it reached were right. The calculator was changed after that run. Apart from the Groq answers below, it was checked offline. Groq answered the four task examples and the hardest calculation (C9) with commit `75772f7`, until its free daily quota ran out again; with `ed1a239` it answered A1-A3 right before the quota ran out at A4, and in a later run B5 was right, A4 did not name lasso and C9 got a quota error. The cause of the A4 miss is fixed in `19a3e24`. With `19a3e24`, A4 named lasso on Groq, and C9 got a quota error once more (see `TEST_REPORT.md`).
 
 ```bash
 python -m venv .venv
@@ -73,6 +73,7 @@ docker run -p 8000:8000 --env-file .env -v "${PWD}/data/Machine_Learning_Essenti
   - `tests/results_submission_check_groq.md` and `tests/results_submission_c9_repeats_groq.md`: the four task examples and C9 on Groq with `75772f7` (11 Dec);
   - `tests/results_submission_after_literal_fix_groq.md`: A1-A3 right on Groq with `ed1a239`, then Groq's daily quota ran out at A4 (11 Dec);
   - `tests/results_demo_remaining_review_01.md`: A4, B5 and C9 on Groq with `ed1a239` (11 Dec): B5 right, A4 without lasso, C9 a quota error;
+  - `tests/results_demo_after_fix_groq_01.md`: A4 and C9 on Groq with `19a3e24` (11 Dec): A4 right, C9 a quota error;
   - `tests/tiny_result_live_gemini.json`: the sigmoid at z = −25, a result of about 1.389e-11;
   - `tests/results_full_eb633a1_gemini.md`, `tests/results_full_ebb6396_gemini.md` and `tests/results_full_619a6f8_gemini.md`: the full re-runs of 11 Dec (the last stopped at question 26 on Gemini's daily quota);
   - `tests/a4_after_fix_gemini.json` and `tests/repeats_a4_b5_619a6f8_gemini.md`: A4 and B5 asked five times each after the fixes.
@@ -168,7 +169,7 @@ If an answer starts with "No", cites a table and leaves the field empty, the mod
 - in the tests of 10 December it ran once, on Groq, and that call hit Groq's free quota, so the answer had no alternative;
 - on 11 December it was called directly on Gemini. With the first wording Gemini replied only "Lasso", which is too short to add. After the prompt was changed to ask for a full sentence, 5 of 5 calls gave a sentence such as "Lasso sets weights exactly to zero.", and each was added (`tests/follow_up_live_gemini.json`);
 - in the full run with `eb633a1` the same right sentence was dropped for A4: the answer already said "rarely sets any weight exactly to zero", so the sentence added only one new word ("lasso"), and the rule then needed two. Fixed in `ebb6396` (one new word in a full sentence is enough). After the fix, A4 named lasso in 5 of 5 answers over HTTP on Gemini (`tests/a4_after_fix_gemini.json`).
-- on Groq with `ed1a239`, A4's follow-up gave a true sentence quoted from the p. 18 lasso paragraph. The model had been shown that excerpt, but the answer did not cite it, so the check dropped the sentence. Fixed in `19a3e24`: one more excerpt the model was shown may back the sentence, and it is then cited. Not yet asked live again.
+- on Groq with `ed1a239`, A4's follow-up gave a true sentence quoted from the p. 18 lasso paragraph. The model had been shown that excerpt, but the answer did not cite it, so the check dropped the sentence. Fixed in `19a3e24`: one more excerpt the model was shown may back the sentence, and it is then cited. Asked again with `19a3e24`, Groq wrote a shorter sentence ("Lasso regression tends to drive many weights to exactly zero.") that the cited excerpts already backed, so it was added under the old rule; the new rule has been tested offline only.
 
 ### Checking the model's reply
 

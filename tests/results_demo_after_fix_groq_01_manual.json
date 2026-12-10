@@ -1,0 +1,10 @@
+{
+ "A4": {
+  "ok": true,
+  "note": "right: ridge does not set weights exactly to zero (Table 3.5.1 p. 18, text p. 17) and 'Lasso regression tends to drive many weights to exactly zero.' was added by the follow-up call. That sentence passed the check on the cited excerpts alone (5 of 8 content words), so the new rule of 19a3e24 (one more excerpt) was not needed. The answer took 93 s: the follow-up call got Groq's per-minute 429 twice before it went through"
+ },
+ "C9": {
+  "ok": false,
+  "note": "not answered: Groq's free quota ran out (HTTP 503, 'try again in about 18 minutes'); the run stopped here"
+ }
+}

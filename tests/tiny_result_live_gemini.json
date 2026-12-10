@@ -1,0 +1,17 @@
+{
+ "time": "2026-12-11 03:22",
+ "provider": "gemini",
+ "question": "What is the value of the sigmoid function at z = -25?",
+ "result": {
+  "answer": "The sigmoid function at z = -25 evaluates to 1.389e-11.\n\nWorking (calculated in Python): sig val: 1 / (1 + exp(25)) = 1.389e-11.",
+  "sources": [
+   {
+    "section": "4.1 Logistic Regression",
+    "page": 20,
+    "type": "formula",
+    "label": ""
+   }
+  ]
+ },
+ "why": "checks that a tiny result (about 1.389e-11) is shown as nonzero, after the fourth Codex audit"
+}

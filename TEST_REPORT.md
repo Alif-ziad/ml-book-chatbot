@@ -25,15 +25,49 @@
   - **Source:** one returned source has the expected page **and** label on the same entry.
 - **Manual review.** Every answer was also read against its reference answer. These judgments are kept apart from the automatic ones, in `tests/*_manual.json`, and shown in the "Manual" column. TODO (Alif): the manual judgments were made by Claude Code during the fix round; check them yourself.
 - **Repeats.** Questions that failed before were asked 3 to 5 more times. Every attempt is kept, including failures.
-- **Offline tests:** `python -m pytest -q` runs 140 tests with a fake model: 133 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
+- **Offline tests:** `python -m pytest -q` runs 142 tests with a fake model: 135 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
   - the pages cited for page-spanning chunks, including an answer with facts from both pages;
-  - calculator failures, very large numbers (also nested powers), percentages and very small results;
+  - calculator failures, very large numbers (also nested powers), percentages, very small results (never shown as 0) and rounding noise;
   - malformed model replies and provider replies, including braces that are not a valid placeholder;
   - excerpt numbers removed from the answer while intervals such as `[0, 1]` stay;
   - the check on the added "true instead" sentence: 11 sentences on Table 3.5.1, and 24 on seven tables, of which 7 are judged wrongly and kept as `xfail`;
   - index rebuilding after a figure description changes, and for broken caches (wrong vector width, values that are not numbers);
   - token counts over a corrected reply (also one that was not JSON) and the follow-up, and `/stats` with a cut-off log line;
   - the evaluator itself.
+
+## Which code and model each run used
+
+| When | Code | Model | Asked | Correct by hand |
+|---|---|---|---|---|
+| 10 Dec, afternoon | `3c53904` | Groq | the first 25 questions | 24 of 25 |
+| 10 Dec, afternoon | `3c53904` | Gemini | the first 25 questions | 24 of 25 |
+| 10 Dec, evening | fix round, before `c7d11af` | Gemini | 41 questions twice, with repeats | see "Results after the fixes" |
+| 10 Dec, evening | `c7d11af` | Gemini | 10 calculations, then C9 three times | 13 of 13 |
+| 10 Dec, evening | `c7d11af` | Groq | stopped after A1 (quota) | 1 of 1 |
+| 11 Dec, about 0:40 | `1c72456` | Gemini | **all 41 questions: the latest full run** | 41 of 41 |
+| 11 Dec, about 2:30 | `aae2e79` | Gemini | 5 questions, then C9 three times | 6 of 8 |
+| 11 Dec, about 3:20 | `75772f7` | Groq | the four task examples and C9, then C9 three times | 7 of the 7 answered; then a quota error |
+| 11 Dec, about 3:25 | `75772f7` | Gemini | the sigmoid at z = −25 | 1 of 1 |
+
+The later commits change only a few things (listed below), so the full 41-question run was not repeated after `1c72456`.
+
+## Codex audit of `ed89a46` (11 December 2026, about 3 AM)
+
+Codex found one more problem: very small results were still shown as 0. The fix in `aae2e79` kept numbers down to 0.000000001, but anything smaller was rounded to 0 first. So the sigmoid at z = −25 (about 1.389e-11) was shown as 0, in the answer and in the working.
+
+**Fix (commit `75772f7`):** only an exact zero is shown as 0, and results below 0.000001 use scientific notation. Rounding noise from subtracting two nearly equal numbers (`0.1 + 0.2 - 0.3` gives 0.0000000000000000555) is set to 0 where it happens. Three new tests fail on the old code. All 138 worked calculations in the saved answers show the same numbers as before.
+
+**Live checks with `75772f7`:**
+
+| Model | Asked | Automatic check | Correct by hand | Notes |
+|---|---|---|---|---|
+| Groq `openai/gpt-oss-120b`, over HTTP | A1, A2, A3, A4, C9 | 5 of 5 | 5 of 5 | A2's answer is only "Reject": right, but it does not show the path through the tree. C9 was corrected once (the model wrote a name, `0.95*ill`). |
+| Groq, over HTTP | C9 three more times | 2 of 3 | 2 of 3 | Both answers were corrected once (a name again). The third got Groq's quota message: the free daily quota ran out again after 7 questions. |
+| Gemini, in Python | "What is the value of the sigmoid function at z = -25?" | - | right | 1.389e-11 in the answer and in the working; formula, p. 20 (`tests/tiny_result_live_gemini.json`). |
+
+Files: `tests/results_submission_check_groq.md` and `tests/results_submission_c9_repeats_groq.md`, with the judgments in their `_manual.json` files.
+
+**C9 over all of 11 December:** 8 answers (5 on Gemini, 3 on Groq), and every one needed a corrected reply. 7 had the right number, one of them with a garbled aside; 1 failed with a 503.
 
 ## Fourth audit (11 December 2026, early morning)
 
@@ -94,7 +128,7 @@ Two more audits of commit `c7d11af` (one by Codex, one by Claude Code) found mor
 - **The follow-up call:** see "No without the alternative" below. 5 of 5 live calls added the right sentence (`tests/follow_up_live_gemini.json`).
 - **Docker:** the rebuilt image answered the house-price question correctly ($179,500, with the working), and returned 400 for an empty question.
 
-**Groq was not run again.** Its free daily token quota ran out on 10 December. A full run uses about 41 x 2,000 to 4,000 tokens, which would also use up the quota needed to record the demo.
+**Groq was not used for this full run.** Its free daily token quota ran out on 10 December. A full run uses about 41 x 2,000 to 4,000 tokens, which would also use up the quota needed to record the demo.
 
 ## Results after the fixes (10 December 2026, evening)
 
@@ -111,7 +145,7 @@ The fixes come from an audit of commit `3c53904` (see `AI_USAGE.md`). These runs
 | Final calculations (A3, C1-C9) | final | 10 | 10 | 10 | |
 | C9 repeats | final | 3 | 3 | 3 | |
 
-**Groq `openai/gpt-oss-120b` (the model used for the demo):** the free daily token quota ran out on the evening of 10 December. Only A1 was answered with the final code (correct, Table A.1.1, p. 47); every later question got the API's quota message. To finish this run later, use `python scripts/evaluate.py --via-http http://127.0.0.1:8000 --out results_after_fixes_groq --resume`. Groq's results before the fixes are below.
+**Groq `openai/gpt-oss-120b` (the model used for the demo):** the free daily token quota ran out on the evening of 10 December. Only A1 was answered with commit `c7d11af` (correct, Table A.1.1, p. 47); every later question got the API's quota message. To finish this run later, use `python scripts/evaluate.py --via-http http://127.0.0.1:8000 --out results_after_fixes_groq --resume`. Groq's results before the fixes are below.
 
 **The four task examples** (run 2, Gemini):
 
@@ -260,7 +294,7 @@ The two detail questions (N6, N7) are still refused, and C9 was correct in all 4
 ## Limits of this test
 
 - **The questions were written by us** (Claude Code drafted them; the four task examples are from the task). Questions from someone else may be harder.
-- **The full 41-question run was on Gemini flash-lite only**, with commit `1c72456`. Groq, the demo model, ran out of free quota on 10 December and was not run again (see above). The later commits were checked with the offline tests and 8 live answers.
+- **The full 41-question run was on Gemini flash-lite only**, with commit `1c72456`. Groq, the demo model, ran out of free quota on 10 December. With commit `75772f7` it answered the four task examples and C9 three times before its quota ran out again. The later commits were checked with the offline tests and these small live runs, not with a new full run.
 - **Answers vary between runs** even at temperature 0. That is why the repeats are reported with every attempt.
 - **The manual review was done by an AI assistant**, not by a second person.
 - **After the third audit only 8 answers were asked live** (5 questions and 3 repeats). The reasons the full run was not repeated are under "Third audit" above.

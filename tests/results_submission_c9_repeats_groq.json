@@ -1,0 +1,100 @@
+[
+ {
+  "id": "C9",
+  "category": "calculation",
+  "question": "In the medical test example, if the disease affected 2% of the population instead of 1%, what share of the positive results would be true cases?",
+  "must_include": [
+   [
+    "0.279",
+    "27.9",
+    "28%"
+   ]
+  ],
+  "sources": [
+   {
+    "page": 11,
+    "label": ""
+   }
+  ],
+  "in_book": true,
+  "reference": "Per 10 000 people: 200 ill, 190 true positives; 9 800 healthy, 490 false positives; 190 / 680 = 0.2794 (about 28%).",
+  "attempt": 1,
+  "result": {
+   "answer": "If the disease prevalence is 2%, the test would yield about 28% true cases among the positive results (190 true positives out of 680 positives).\n\nWorking (calculated in Python): tp: 0.95 × 200 = 190; fp: 0.05 × 9800 = 490; total pos: 190 + 490 = 680; share: 190 / 680 = 0.2794.",
+   "sources": [
+    {
+     "section": "2.2 Probability and Uncertainty",
+     "page": 11,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 4.96
+ },
+ {
+  "id": "C9",
+  "category": "calculation",
+  "question": "In the medical test example, if the disease affected 2% of the population instead of 1%, what share of the positive results would be true cases?",
+  "must_include": [
+   [
+    "0.279",
+    "27.9",
+    "28%"
+   ]
+  ],
+  "sources": [
+   {
+    "page": 11,
+    "label": ""
+   }
+  ],
+  "in_book": true,
+  "reference": "Per 10 000 people: 200 ill, 190 true positives; 9 800 healthy, 490 false positives; 190 / 680 = 0.2794 (about 28%).",
+  "attempt": 2,
+  "result": {
+   "answer": "If the disease prevalence is 2%, the share of positive results that are true cases is about 28%.\n\nWorking (calculated in Python): tp: 0.95 × 200 = 190; fp: 0.05 × 9800 = 490; total pos: 190 + 490 = 680; share: 190 / 680 = 0.2794.",
+   "sources": [
+    {
+     "section": "2.2 Probability and Uncertainty",
+     "page": 11,
+     "type": "text",
+     "label": ""
+    }
+   ]
+  },
+  "answer_ok": true,
+  "source_ok": true,
+  "seconds": 28.92
+ },
+ {
+  "id": "C9",
+  "category": "calculation",
+  "question": "In the medical test example, if the disease affected 2% of the population instead of 1%, what share of the positive results would be true cases?",
+  "must_include": [
+   [
+    "0.279",
+    "27.9",
+    "28%"
+   ]
+  ],
+  "sources": [
+   {
+    "page": 11,
+    "label": ""
+   }
+  ],
+  "in_book": true,
+  "reference": "Per 10 000 people: 200 ill, 190 true positives; 9 800 healthy, 490 false positives; 190 / 680 = 0.2794 (about 28%).",
+  "attempt": 3,
+  "result": {
+   "answer": "HTTP 503: {\"detail\":\"Groq: the free quota for this model is used up for now (try again in about 20 minutes). Set another model in .env (e.g. GEMINI_MODEL) or use another provider.\"}",
+   "sources": []
+  },
+  "answer_ok": false,
+  "source_ok": false,
+  "seconds": 0.5
+ }
+]

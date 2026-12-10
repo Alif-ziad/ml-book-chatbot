@@ -1,0 +1,22 @@
+{
+ "A1": {
+  "ok": true,
+  "note": "k-NN and kernel SVM, Table A.1.1 p. 47"
+ },
+ "A2": {
+  "ok": true,
+  "note": "'Reject' is right (Figure 7.1.1 p. 33), but the answer is only that word: it does not show the path through the tree that the prompt asks for"
+ },
+ "A3": {
+  "ok": true,
+  "note": "179.5 thousand dollars ($179,500) with the working, p. 16"
+ },
+ "A4": {
+  "ok": true,
+  "note": "No, and lasso drives weights to exactly zero; Table 3.5.1 p. 18"
+ },
+ "C9": {
+  "ok": true,
+  "note": "27.9412% (190 of 680); corrected once: the first reply used a name (0.95*ill)"
+ }
+}

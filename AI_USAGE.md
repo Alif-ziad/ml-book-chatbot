@@ -15,6 +15,8 @@
 | Claude Code, after the second audits | Fixing those four, plus whole-number percentages and token counts that missed the repair and follow-up calls; 22 more offline tests; a live check of the follow-up call; a final 41-question run on Gemini. |
 | Claude Code, third audit (11 Dec) | A re-audit of `1c72456`. It found that nested powers could keep the server busy for minutes, intervals such as `[0, 1]` were deleted from answers, very small results were shown as 0, two problems in the token statistics, and that the table check had been tested on one table only. All fixed except the table check's limits, which are now documented and kept as 7 `xfail` tests; 31 more offline tests; 8 live answers on Gemini. |
 | Claude Code, fourth audit (11 Dec) | A re-audit of `aae2e79`: a fresh clone, 164 answers on 16 threads, the test questions against the book, the figure descriptions. It found four stale sentences in the docs, a broken character in a question that gave HTTP 500 instead of 400, and two lines in `app/extract.py` that had lost their line breaks. All three fixed. |
+| Codex, audit of `ed89a46` (11 Dec) | Found that results smaller than 0.000000001 were still shown as 0 (the sigmoid at z = −25), and asked for checks on the demo model (Groq), for every C9 attempt to be kept, and for each run to name its code and model. |
+| Claude Code, after that audit | Fixed the number display (`75772f7`), ran the four task examples and C9 on Groq, and added a table of which code and model each run used. |
 | TODO (Alif): any other tool (ChatGPT, Copilot, ...) or "none" | |
 
 ## Which parts AI wrote, and which I wrote or changed
@@ -59,5 +61,7 @@ This was caught by printing every table and equation (`scripts/show_extraction.p
 **Mistakes found by the third audit (11 Dec), in Claude Code's own earlier fixes:**
 - **The overflow fix covered one case, not the cause.** `99999**99` was fixed, but nested powers were still worked out as whole numbers with millions of digits. The calculator now works in floats.
 - **The table check was described as more general than it was tested.** It was built and tested on Table 3.5.1 only. On 24 sentences about seven tables it accepted 6 of the 17 false ones and dropped 1 of the 7 true ones. The README now says so, and the cases are kept as `xfail` tests.
+
+**Mistake found by Codex's audit of `ed89a46`:** Claude Code's fix for small results (in `aae2e79`) still rounded anything below 0.000000001 to 0, so the sigmoid at z = −25 was shown as 0. Fixed in `75772f7`.
 
 TODO (Alif): if you caught a different mistake yourself while testing (a wrong answer, a wrong page), it is better to describe that one.

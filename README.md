@@ -14,7 +14,7 @@ POST /ask   {"question": "Which algorithms in the book do not scale well to big 
 
 ## How to run
 
-You need Python 3.11+ and a free key for **Groq** (default model `openai/gpt-oss-120b`) or **Google Gemini** (default model `gemini-3.5-flash-lite`). Both were tested. Gemini answered all 41 test questions after the fixes. Groq was tested on earlier code, until its free daily quota ran out (see `TEST_REPORT.md`).
+You need Python 3.11+ and a free key for **Groq** (default model `openai/gpt-oss-120b`) or **Google Gemini** (default model `gemini-3.5-flash-lite`). Both were tested. Gemini answered all 41 test questions after the fixes. Groq answered the four task examples and the hardest calculation (C9) with the latest code, until its free daily quota ran out again (see `TEST_REPORT.md`).
 
 ```bash
 python -m venv .venv
@@ -59,7 +59,7 @@ docker run -p 8000:8000 --env-file .env -v "${PWD}/data/Machine_Learning_Essenti
 ```
 
 **Tests:**
-- `python -m pytest -q` runs 140 tests (`tests/test_app.py`, `tests/test_checks.py`) with no API key: the model is replaced by a fake. 133 pass. The other 7 are marked `xfail`: they record sentences that the table check judges wrongly today (see "What doesn't work well"). The first run needs the internet once, to download the 65 MB embedding model.
+- `python -m pytest -q` runs 142 tests (`tests/test_app.py`, `tests/test_checks.py`) with no API key: the model is replaced by a fake. 135 pass. The other 7 are marked `xfail`: they record sentences that the table check judges wrongly today (see "What doesn't work well"). The first run needs the internet once, to download the 65 MB embedding model.
 - `python scripts/evaluate.py --out results_mine` runs the 41 test questions against the real model and writes `tests/results_mine.md`. Add `--via-http http://127.0.0.1:8000` to test a running server, `--only C2,C3 --repeat 5` to repeat questions (every attempt is kept), and `--resume` to continue a run that stopped on a quota error. Results are saved after every question.
 - Saved runs (see `TEST_REPORT.md`):
   - `tests/results_groq.md` and `tests/results_gemini.md`: 10 Dec, the first 25 questions, before the fixes;
@@ -67,7 +67,9 @@ docker run -p 8000:8000 --env-file .env -v "${PWD}/data/Machine_Learning_Essenti
   - `tests/results_after_fixes_groq.md`: stopped after one question when Groq's free daily quota ran out;
   - `tests/results_final_gemini.md`: all 41 questions after the second audits (11 Dec);
   - `tests/after_third_audit_*_gemini.md`: 5 questions and 3 repeats of C9 after the third audit (11 Dec);
-  - `tests/follow_up_live_gemini.json`: live calls of the follow-up for "No" answers (`scripts/check_follow_up.py`).
+  - `tests/follow_up_live_gemini.json`: live calls of the follow-up for "No" answers (`scripts/check_follow_up.py`);
+  - `tests/results_submission_check_groq.md` and `tests/results_submission_c9_repeats_groq.md`: the four task examples and C9 on Groq with the latest code (11 Dec);
+  - `tests/tiny_result_live_gemini.json`: the sigmoid at z = −25, a result of about 1.389e-11.
 
 ## Main choices
 
@@ -123,7 +125,7 @@ The two result lists are merged with reciprocal rank fusion.
 If the question names "Table 3.5.1" or "Figure 7.1.1", that chunk is always included.
 
 **Maths.** The model is told never to calculate. Instead it returns the arithmetic as an expression, for example `40 + 2.1*70 - 1.5*5`.
-Python evaluates it with a small AST-based calculator that only allows numbers, operators and the one-argument functions exp, log, sqrt and abs. `25%` is read as 0.25. All arithmetic is done in floats, so a huge number such as `(((10**100)**100)**100)**100` fails at once with "too large" (in whole numbers it would keep the server busy for minutes).
+Python evaluates it with a small AST-based calculator that only allows numbers, operators and the one-argument functions exp, log, sqrt and abs. `25%` is read as 0.25. All arithmetic is done in floats, so a huge number such as `(((10**100)**100)**100)**100` fails at once with "too large" (in whole numbers it would keep the server busy for minutes). Results are shown with four decimals, with four significant digits below 0.01, and in scientific notation below 0.000001 (the sigmoid at z = −25 is 1.389e-11). Only an exact zero is shown as 0, and so is the rounding noise left when two nearly equal numbers are subtracted (`0.1 + 0.2 - 0.3`).
 The answer then shows the working: `40 + 2.1 × 70 − 1.5 × 5 = 179.5`, and money in thousands is also given in dollars ($179,500).
 A calculation that fails (division by zero, sqrt of a negative number, overflow, a result that is not a finite real number) or a `{placeholder}` with no calculation, or braces left in the answer that are not a valid placeholder (`{price-usd}`), is never filled with a number the model wrote itself: the model is asked once more, and if it fails again the API returns a clear 503.
 
@@ -166,10 +168,10 @@ If an answer starts with "No", cites a table and leaves the field empty, the mod
   - sentences about a text excerpt are only checked for words.
 
   The 7 cases are kept in `tests/test_checks.py` as `xfail`. In practice this sentence is rarely needed: in the final run Gemini always wrote the right one itself, and the follow-up never ran.
-- **Multi-step calculations sometimes fail.** The model sometimes writes `round()` or a name (`ill * 0.95`) instead of numbers. The calculator refuses both, and the model is asked once more. If the second reply fails too, the answer is a clear 503 instead of an unchecked number. On 11 Dec the hardest question (C9, the medical test with 2% instead of 1%) needed the second reply in all 5 of its answers. Four then had the right number, one of them with a garbled aside written by the model, and one failed with a 503 (see `TEST_REPORT.md`).
+- **Multi-step calculations sometimes fail.** The model sometimes writes `round()` or a name (`ill * 0.95`) instead of numbers. The calculator refuses both, and the model is asked once more. If the second reply fails too, the answer is a clear 503 instead of an unchecked number. On 11 Dec the hardest question (C9, the medical test with 2% instead of 1%) needed the second reply in every answer: 5 on Gemini and 3 on Groq. Seven then had the right number (one of them with a garbled aside written by the model), and one failed with a 503 (see `TEST_REPORT.md`).
 - **The 0.45 "I don't know" threshold was set by hand and rarely triggers.** Questions close to the book's topics but not covered (for example PPO, XGBoost's missing-value handling, a library default) depend on the model refusing.
 - **Answers vary between runs** even at temperature 0. The test report keeps every attempt of the repeated questions.
-- **Groq's free tier also limits tokens per day** for `openai/gpt-oss-120b`. One question uses about 2,000 to 4,000 tokens, and on 10 Dec a day of test runs used the limit up (Groq then asked for waits of 9 to 19 minutes per question). Gemini's flash-lite tier often answers "service unavailable" at busy times; the API retries twice.
+- **Groq's free tier also limits tokens per day** for `openai/gpt-oss-120b`. One question uses about 2,000 to 4,000 tokens, and on 10 Dec a day of test runs used the limit up (Groq then asked for waits of 9 to 19 minutes per question). On 11 Dec, at about 3 AM, it ran out again after 7 questions. Gemini's flash-lite tier often answers "service unavailable" at busy times; the API retries twice.
 - **There is no chat history.** Every question is answered on its own, so "and what about lasso?" does not work.
 - **The confusion-matrix table (5.3.1) has a two-level header that comes out flattened.** Its cells still read correctly.
 - **Free-tier limits are tight.** On my key, Gemini's free tier allowed only 20 requests a day for `gemini-3.5-flash`, so the default Gemini model is `gemini-3.5-flash-lite`, which has its own quota. On Groq, `openai/gpt-oss-120b` allows 1,000 requests a day but only 8,000 tokens a minute (about 3 to 4 questions a minute). When a daily quota runs out, the API now returns a clear 503 instead of retrying. The evaluation script waits between questions.

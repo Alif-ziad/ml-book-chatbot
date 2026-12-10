@@ -1,0 +1,14 @@
+{
+ "C9#1": {
+  "ok": true,
+  "note": "0.2794, written 'about 28%' by the model; corrected once (a name: 0.95 * ill)"
+ },
+ "C9#2": {
+  "ok": true,
+  "note": "0.2794, 'about 28%'; corrected once (a name: 0.95 * ill); took 29 s (rate-limit wait)"
+ },
+ "C9#3": {
+  "ok": false,
+  "note": "no answer: Groq's free quota ran out (controlled 503)"
+ }
+}

@@ -4,14 +4,17 @@ Only numbers, + - * / ** %, brackets and a few one-argument functions are allowe
 (no names, attributes, other functions or several arguments) can run, so a model output such as
 "__import__('os')" is rejected instead of executed.
 
-All arithmetic is done in floats. A very large number therefore fails at once with "too large",
-instead of growing into a whole number with millions of digits: "(((10**100)**100)**100)**100" in
-whole numbers would keep the server busy for minutes and then need gigabytes of memory.
+The arithmetic is done in decimal with 50 significant digits (Python's decimal module), and every
+number is used exactly as it is written: 0.1 is 0.1, not the nearest binary fraction. So
+"0.1 + 0.2 - 0.3" is exactly 0 and "1099511627776.5 - 1099511627776" is exactly 0.5, and no
+result is ever changed afterwards. Sums, differences and products of the numbers written are exact
+up to 50 digits; a division, root, power or exp/log that does not come out exactly is rounded at
+the 50th digit (so "1/3*3 - 1" gives -1e-50, not 0). Results are converted to a float only at the
+end, for display.
 
-Floats leave rounding noise when two nearly equal numbers are subtracted ("0.1 + 0.2 - 0.3" gives
-0.0000000000000000555). Such a sum or difference, smaller than a millionth of a millionth of the
-numbers it came from, is set to exactly 0. Every other small result is kept and shown as it is
-("1/(1+exp(25))" is about 1.389e-11, not 0).
+Numbers are limited to the range of a float (about 1e308), and an exponent to 100, so a very large
+number fails at once with "too large" instead of growing for minutes:
+"(((10**100)**100)**100)**100" stops at the second power.
 
 Every failure (bad syntax, division by zero, sqrt of a negative number, log of zero, overflow,
 a result that is not a finite real number) raises CalcError, so the caller can report it.
@@ -19,17 +22,22 @@ a result that is not a finite real number) raises CalcError, so the caller can r
 from __future__ import annotations
 
 import ast
+import decimal
 import math
 import operator
 import re
+from decimal import Decimal
 
-_BIN = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
-        ast.Div: operator.truediv, ast.Pow: operator.pow, ast.Mod: operator.mod}
+_BIN = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 _UNARY = {ast.UAdd: operator.pos, ast.USub: operator.neg}
 # one-argument functions only; round/min/max were removed because "round(1.234,2)" needs a comma
-_FUNCS = {"exp": math.exp, "log": math.log, "ln": math.log, "log10": math.log10, "log2": math.log2,
-          "sqrt": math.sqrt, "abs": abs}
-_CONSTS = {"e": math.e, "pi": math.pi}
+_FUNCS = {"exp": Decimal.exp, "log": Decimal.ln, "ln": Decimal.ln, "log10": Decimal.log10,
+          "log2": lambda x: x.ln() / Decimal(2).ln(), "sqrt": Decimal.sqrt, "abs": abs}
+_PI = Decimal("3.14159265358979323846264338327950288419716939937510")
+_CONSTS = {"e": lambda: Decimal(1).exp(), "pi": lambda: +_PI}
+# 50 significant digits; past about 1e308 (a float's limit) a number is too large
+_CONTEXT = decimal.Context(prec=50, Emax=308, Emin=-999,
+                           traps=[decimal.InvalidOperation, decimal.DivisionByZero, decimal.Overflow])
 _THOUSANDS = re.compile(r"(?<![\d.])\d{1,3}(?:,\d{3})+(?![\d,])")   # 10,000 or 1,250,000
 
 
@@ -56,52 +64,68 @@ def evaluate(expr: str) -> float:
     except (SyntaxError, ValueError) as e:
         raise CalcError(f"not a valid expression: {expr}") from e
     try:
-        value = _eval(tree.body)
+        with decimal.localcontext(_CONTEXT):
+            value = _eval(tree.body)
     except CalcError:
         raise
-    except ZeroDivisionError as e:
+    except ZeroDivisionError as e:          # also decimal's DivisionByZero and 0/0
         raise CalcError("division by zero") from e
-    except OverflowError as e:
+    except (decimal.Overflow, OverflowError) as e:
         raise CalcError("the number is too large") from e
-    except (ValueError, TypeError, ArithmeticError) as e:  # sqrt(-1), log(0), ...
-        raise CalcError(f"not defined for these numbers ({e})") from e
-    if isinstance(value, complex) or not isinstance(value, (int, float)):
-        raise CalcError("the result is not a real number")
-    if not math.isfinite(value):
+    except (ValueError, TypeError, ArithmeticError) as e:  # sqrt(-1), log(-1), ...
+        raise CalcError(f"not defined for these numbers ({type(e).__name__})") from e
+    result = float(value)                    # only here, for display
+    if not value.is_finite() or not math.isfinite(result):
         raise CalcError("the result is not a finite number")
-    return float(value)
+    return result
 
 
-def _eval(node):
-    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
-        value = float(node.value)            # floats only (see the top of this file)
-        if not math.isfinite(value):
+def _eval(node) -> Decimal:
+    if isinstance(node, ast.Constant) and type(node.value) in (int, float):   # not True/False
+        # a float literal is read back from its shortest decimal form, so 0.1 stays exactly 0.1
+        value = Decimal(node.value) if type(node.value) is int else Decimal(repr(node.value))
+        if not value.is_finite() or (value and value.adjusted() > _CONTEXT.Emax):
             raise CalcError("a number in the expression is too large")
         return value
-    if isinstance(node, ast.BinOp) and type(node.op) in _BIN:
+    if isinstance(node, ast.BinOp) and type(node.op) in (*_BIN, ast.Pow, ast.Mod):
         left, right = _eval(node.left), _eval(node.right)
-        if isinstance(node.op, ast.Pow) and abs(right) > 100:
-            raise CalcError("exponent too large")
-        value = _BIN[type(node.op)](left, right)
-        if isinstance(value, complex):
-            raise CalcError("the result is not a real number")
-        if isinstance(node.op, (ast.Add, ast.Sub)) and abs(value) < 1e-12 * max(abs(left), abs(right)):
-            value = 0.0                      # rounding noise of a cancellation (see the top of this file)
-        return value
+        if isinstance(node.op, ast.Pow):
+            return _power(left, right)
+        if isinstance(node.op, (ast.Div, ast.Mod)) and right == 0:
+            raise CalcError("division by zero")
+        if isinstance(node.op, ast.Mod):    # Python's rule: the sign of the divisor ("-7 % 3" is 2)
+            value = left % right
+            return value + right if value and (value < 0) != (right < 0) else value
+        return _BIN[type(node.op)](left, right)
     if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY:
         return _UNARY[type(node.op)](_eval(node.operand))
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _FUNCS:
         if node.keywords or len(node.args) != 1:
             raise CalcError(f"{node.func.id}() takes exactly one number")
-        return _FUNCS[node.func.id](_eval(node.args[0]))
+        value = _FUNCS[node.func.id](_eval(node.args[0]))
+        if not value.is_finite():           # log(0) is -Infinity in decimal
+            raise CalcError(f"{node.func.id}() is not defined for this number")
+        return value
     if isinstance(node, ast.Name) and node.id in _CONSTS:
-        return _CONSTS[node.id]
+        return _CONSTS[node.id]()
     if isinstance(node, ast.Name):
         raise CalcError(f"names such as '{node.id}' are not allowed; write the numbers themselves")
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
         raise CalcError(f"{node.func.id}() is not available; use only exp, log, sqrt and abs "
                         "(results are rounded automatically)")
     raise CalcError(f"not allowed in a calculation: {ast.dump(node)[:60]}")
+
+
+def _power(base: Decimal, exponent: Decimal) -> Decimal:
+    if abs(exponent) > 100:
+        raise CalcError("exponent too large")
+    if exponent == 0:
+        return Decimal(1)                    # decimal leaves 0**0 undefined; Python gives 1
+    if base == 0 and exponent < 0:
+        raise CalcError("division by zero")
+    if base < 0 and exponent != exponent.to_integral_value():
+        raise CalcError("the result is not a real number")
+    return base ** exponent
 
 
 def fmt(x: float) -> str:

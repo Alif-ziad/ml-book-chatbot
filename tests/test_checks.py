@@ -53,7 +53,7 @@ def test_money_is_formatted_with_commas():
         calculator.fmt(float("inf"))
 
 
-def test_whole_numbers_are_still_shown_whole_with_float_arithmetic():
+def test_whole_numbers_are_shown_whole():
     shown = lambda e: calculator.fmt(calculator.evaluate(e))
     assert (shown("235 - 220"), shown("5 % 3"), shown("(40 + 2.1*70 - 1.5*5) * 1000"), shown("9 * 11")) == \
         ("15", "2", "179,500", "99")
@@ -70,10 +70,15 @@ def test_small_results_are_not_shown_as_zero():
     assert calculator.fmt(calculator.evaluate("1.0000001 - 1")) == "1e-7"
 
 
-def test_only_an_exact_zero_or_rounding_noise_is_shown_as_zero():
+def test_numbers_are_used_as_written_and_no_result_is_changed_afterwards():
+    """Codex's audit of f30b8f2: the rule that set a tiny sum or difference to 0 (to hide float noise) also
+    erased real differences; (1099511627776.5 - 1099511627776)*1000 gave 0. Decimal arithmetic needs no such rule."""
     assert (calculator.fmt(0.0), calculator.fmt(-0.0)) == ("0", "0")
-    # floats leave noise when nearly equal numbers are subtracted; that noise is not a result
-    assert calculator.evaluate("0.1 + 0.2 - 0.3") == 0.0
+    assert calculator.evaluate("(1099511627776.5 - 1099511627776)*1000") == 500
+    assert calculator.evaluate("((2**20 + 2**(-20)) - 2**20)*2**20") == 1
+    assert calculator.evaluate("1099511627776.5 - 1*1099511627776") == 0.5
+    assert calculator.evaluate("0.1 + 0.2 - 0.3") == 0.0       # 0.1 is read as 0.1, so this is exact, not cleaned up
+    assert 0 < abs(calculator.evaluate("1/3*3 - 1")) <= 1e-49   # a rounded step keeps its 50-digit rounding
     assert calculator.fmt(calculator.evaluate("220 - (40 + 2.1*100 - 1.5*20)")) == "0"
     assert calculator.fmt(calculator.evaluate("0.5 - 0.5 + 1e-10")) == "1e-10"
     assert calculator.fmt(calculator.evaluate("1/(1+exp(25)) - 0")) == "1.389e-11"
@@ -193,6 +198,17 @@ def test_a_tiny_result_stays_nonzero_in_the_answer_and_the_working(api):
     answer = r.json()["answer"]
     assert r.status_code == 200 and answer.startswith("The sigmoid at z = -25 is 1.389e-11.")
     assert "= 1.389e-11" in answer and " is 0." not in answer and "= 0." not in answer
+
+
+@needs_book
+def test_a_real_small_difference_reaches_the_answer(api):
+    """Codex's API case: the book's update rule with a controlled, correct expression answered 0, not 0.5."""
+    reply = {"in_book": True, "answer": "The new weight is {w}.", "used": [1],
+             "calculations": [{"name": "w", "expression": "1099511627776.5 - 1*1099511627776"}]}
+    r = api(reply).post("/ask", json={"question": "Using Equation 2.3.1, with old weight 1099511627776.5, learning "
+                                                  "rate 1 and gradient 1099511627776, what is the new weight?"})
+    answer = r.json()["answer"]
+    assert r.status_code == 200 and answer.startswith("The new weight is 0.5.") and "= 0.5" in answer
 
 
 @needs_book

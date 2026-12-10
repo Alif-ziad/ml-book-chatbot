@@ -17,6 +17,8 @@
 | Claude Code, fourth audit (11 Dec) | A re-audit of `aae2e79`: a fresh clone, 164 answers on 16 threads, the test questions against the book, the figure descriptions. It found four stale sentences in the docs, a broken character in a question that gave HTTP 500 instead of 400, and two lines in `app/extract.py` that had lost their line breaks. All three fixed. |
 | Codex, audit of `ed89a46` (11 Dec) | Found that results smaller than 0.000000001 were still shown as 0 (the sigmoid at z = −25), and asked for checks on the demo model (Groq), for every C9 attempt to be kept, and for each run to name its code and model. |
 | Claude Code, after that audit | Fixed the number display (`75772f7`), ran the four task examples and C9 on Groq, and added a table of which code and model each run used. |
+| Codex, audit of `f30b8f2` (11 Dec) | Found that the cleanup rule from `75772f7` set real small differences to 0: `(1099511627776.5 - 1099511627776)*1000` gave 0, not 500. |
+| Claude Code, after that audit | Made the calculator work in decimal (`51726dc`), so no cleanup rule is needed; new direct and API tests; all saved calculations and 10,000 random expressions compared with the old calculator. |
 | Claude Code, full re-run (11 Dec) | All 41 questions on Gemini with `eb633a1`: 40 of 41. A4 lost its lasso sentence to a rule from an earlier fix; fixed in `ebb6396` with two new offline tests, then A4 five more times and all 41 questions again. |
 | TODO (Alif): any other tool (ChatGPT, Copilot, ...) or "none" | |
 
@@ -60,11 +62,13 @@ This was caught by printing every table and equation (`scripts/show_extraction.p
 - **The follow-up call had never worked live.** Its one live run hit Groq's quota. Called directly on Gemini, it replied only "Lasso", too short to add. Its prompt now asks for a full sentence, and 5 of 5 live calls then worked.
 
 **Mistakes found by the third audit (11 Dec), in Claude Code's own earlier fixes:**
-- **The overflow fix covered one case, not the cause.** `99999**99` was fixed, but nested powers were still worked out as whole numbers with millions of digits. The calculator now works in floats.
+- **The overflow fix covered one case, not the cause.** `99999**99` was fixed, but nested powers were still worked out as whole numbers with millions of digits. The calculator then worked in floats (now in decimal; see below).
 - **The table check was described as more general than it was tested.** It was built and tested on Table 3.5.1 only. On 24 sentences about seven tables it accepted 6 of the 17 false ones and dropped 1 of the 7 true ones. The README now says so, and the cases are kept as `xfail` tests.
 
 **Mistake found by Codex's audit of `ed89a46`:** Claude Code's fix for small results (in `aae2e79`) still rounded anything below 0.000000001 to 0, so the sigmoid at z = −25 was shown as 0. Fixed in `75772f7`.
 
 **Mistake found by the full re-run of `eb633a1` (11 Dec):** a rule Claude Code added in the second fix round dropped a right sentence. To keep a bare "Lasso" out of answers, the added sentence had to bring two words that the answer did not have. In A4 (a task example) the answer already said "rarely sets any weight exactly to zero", so "Lasso sets weights exactly to zero." brought only one ("lasso") and was dropped without a log line. The answer said ridge does not set weights to zero but never named lasso. Fixed in `ebb6396`: a full sentence (three or more content words) with one new word is enough, and a skipped sentence is logged.
+
+**Mistake found by Codex's audit of `f30b8f2`:** Claude Code's fix in `75772f7` hid float noise by setting any sum or difference below a millionth of a millionth of its numbers to 0. That also erased real differences, such as 1099511627776.5 − 1099511627776 = 0.5, before later steps used them. It treated the symptom: the noise came from reading 0.1 as a binary fraction. Fixed in `51726dc` by calculating in decimal, which removes the noise at its source.
 
 TODO (Alif): if you caught a different mistake yourself while testing (a wrong answer, a wrong page), it is better to describe that one.

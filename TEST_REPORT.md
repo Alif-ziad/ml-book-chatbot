@@ -25,9 +25,9 @@
   - **Source:** one returned source has the expected page **and** label on the same entry.
 - **Manual review.** Every answer was also read against its reference answer. These judgments are kept apart from the automatic ones, in `tests/*_manual.json`, and shown in the "Manual" column. TODO (Alif): the manual judgments were made by Claude Code during the fix round; check them yourself.
 - **Repeats.** Questions that failed before were asked 3 to 5 more times. Every attempt is kept, including failures.
-- **Offline tests:** `python -m pytest -q` runs 145 tests with a fake model: 138 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
+- **Offline tests:** `python -m pytest -q` runs 146 tests with a fake model: 139 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
   - the pages cited for page-spanning chunks, including an answer with facts from both pages;
-  - calculator failures, very large numbers (also nested powers), percentages, very small results (never shown as 0) and rounding noise;
+  - calculator failures, very large numbers (also nested powers), percentages, very small results (never shown as 0) and small real differences (never set to 0);
   - malformed model replies and provider replies, including braces that are not a valid placeholder;
   - excerpt numbers removed from the answer while intervals such as `[0, 1]` stay;
   - the check on the added "true instead" sentence: 11 sentences on Table 3.5.1, and 24 on seven tables, of which 7 are judged wrongly and kept as `xfail`; a full sentence that adds only one new word is kept, a bare name is not;
@@ -54,7 +54,25 @@
 | 11 Dec, about 3:42 | `619a6f8` | Gemini | A4 and B5 five times each | 10 of 10 |
 | 11 Dec, 3:44-3:47 | `619a6f8` | Gemini | all 41 questions; Gemini's free daily quota ran out at the 26th | 25 of the 25 answered |
 
-`619a6f8` is the submitted code. Its full run stopped at question 26 (C1) on Gemini's daily quota, so C1-C9 and N1-N7 were last asked on `ebb6396`. The only change between the two is the word-form check in "Full re-runs" below, which does not touch calculations or "I don't know".
+`619a6f8` is the code of the last live runs. Its full run stopped at question 26 (C1) on Gemini's daily quota, so C1-C9 and N1-N7 were last asked on `ebb6396`. The only change between the two is the word-form check in "Full re-runs" below, which does not touch calculations or "I don't know". The submitted code, `51726dc`, changes only the calculator (see "Codex audit of `f30b8f2`"). It was checked offline, not with live calls, and all 197 worked calculations in the saved answers show the same numbers with it.
+
+## Codex audit of `f30b8f2` (11 December 2026, about 4 AM)
+
+Codex found that the fix in `75772f7` went too far. To hide float noise (`0.1 + 0.2 - 0.3` gives 0.0000000000000000555), any sum or difference smaller than a millionth of a millionth of its numbers was set to 0. Real differences can be that small:
+- `(1099511627776.5 - 1099511627776)*1000` gave 0 instead of 500;
+- `((2**20 + 2**(-20)) - 2**20)*2**20` gave 0 instead of 1;
+- the book's update rule (Equation 2.3.1) with old weight 1099511627776.5, learning rate 1 and gradient 1099511627776 answered 0 instead of 0.5.
+
+**Fix (commit `51726dc`):** the rule is removed. The noise came from reading 0.1 as the nearest binary fraction, so the calculator now works in decimal (Python's `decimal` module, 50 significant digits) and reads every number as it is written. `0.1 + 0.2 - 0.3` is then exactly 0 without any cleanup, the three examples give 500, 1 and 0.5, and no result is changed after it is calculated. What is left: a division, root, power or exp/log that does not come out exactly is rounded at the 50th digit, so `1/3*3 - 1` gives -1e-50, not 0. Floats are used only to show the result.
+
+Checks:
+- two new tests (the three expressions directly, and the update-rule question through the API with a fixed, correct expression) fail on `f30b8f2` and pass now; all offline tests: 139 pass, 7 `xfail`;
+- tiny results are still shown, not 0: 1e-10, -1e-10, 1e-300, and the sigmoid at z = −25 (1.389e-11);
+- all 197 worked calculations in the saved answers show the same numbers;
+- 10,000 random expressions with book-like numbers: the same ones fail in both versions, and none is 0 in one version and not in the other; 52 differ in the 16th significant digit, where floats stop being exact;
+- nested powers, overflow, division by zero, `sqrt(-1)`, `log(0)` and `(-1)**0.5` still give a calculation error at once.
+
+No live model calls were made for this fix: Gemini's daily quota was used up, and Groq's is kept for the demo.
 
 ## Full re-runs (11 December 2026, 3:25-3:47)
 
@@ -79,7 +97,7 @@ Files: `tests/results_full_eb633a1_gemini.md`, `tests/results_full_ebb6396_gemin
 
 Codex found one more problem: very small results were still shown as 0. The fix in `aae2e79` kept numbers down to 0.000000001, but anything smaller was rounded to 0 first. So the sigmoid at z = −25 (about 1.389e-11) was shown as 0, in the answer and in the working.
 
-**Fix (commit `75772f7`):** only an exact zero is shown as 0, and results below 0.000001 use scientific notation. Rounding noise from subtracting two nearly equal numbers (`0.1 + 0.2 - 0.3` gives 0.0000000000000000555) is set to 0 where it happens. Three new tests fail on the old code. All 138 worked calculations in the saved answers show the same numbers as before.
+**Fix (commit `75772f7`):** only an exact zero is shown as 0, and results below 0.000001 use scientific notation. Rounding noise from subtracting two nearly equal numbers (`0.1 + 0.2 - 0.3` gives 0.0000000000000000555) is set to 0 where it happens (this rule went too far and was removed; see "Codex audit of `f30b8f2`"). Three new tests fail on the old code. All 138 worked calculations in the saved answers show the same numbers as before.
 
 **Live checks with `75772f7`:**
 
@@ -318,7 +336,7 @@ The two detail questions (N6, N7) are still refused, and C9 was correct in all 4
 ## Limits of this test
 
 - **The questions were written by us** (Claude Code drafted them; the four task examples are from the task). Questions from someone else may be harder.
-- **The full 41-question runs were on Gemini flash-lite only**: `1c72456`, `eb633a1` and `ebb6396` in full, and the submitted `619a6f8` up to question 25, when Gemini's free daily quota ran out. Groq, the demo model, ran out of free quota on 10 December. With commit `75772f7` it answered the four task examples and C9 three times before its quota ran out again. Groq was not used for the later runs, to keep its quota for the demo.
+- **The full 41-question runs were on Gemini flash-lite only**: `1c72456`, `eb633a1` and `ebb6396` in full, and `619a6f8` up to question 25, when Gemini's free daily quota ran out. The submitted code (`51726dc`) differs from `619a6f8` only in the calculator, which was checked offline. Groq, the demo model, ran out of free quota on 10 December. With commit `75772f7` it answered the four task examples and C9 three times before its quota ran out again. Groq was not used for the later runs, to keep its quota for the demo.
 - **Answers vary between runs** even at temperature 0. That is why the repeats are reported with every attempt.
 - **The manual review was done by an AI assistant**, not by a second person.
 - **Between `1c72456` and `eb633a1` no full run was made**, only small live runs (the reasons are under "Third audit" above). The full re-runs then found the A4 bug described under "Full re-runs".

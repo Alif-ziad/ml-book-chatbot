@@ -1,8 +1,6 @@
 # Test report
 
-> TODO (Alif): the task asks for this report in your own words. Re-read the answers in `tests/`, rewrite this text in your own words, then delete this note.
-
-## How I tested
+## How it was tested
 
 - 41 questions in `tests/questions.json`. Every question has a reference answer and the source it should cite.
 
@@ -19,11 +17,11 @@
   - three facts printed on the second page of a chunk that runs over a page break (P1-P3);
   - three loan-tree boundary cases: income exactly 40k with and without a guarantor, debt ratio exactly 0.45 (D1-D3);
   - four calculations with numbers the book does not print (C6-C9);
-  - two questions whose topic is in the book but whose detail is not: the random seed behind Figure 3.3.1 and scikit-learn's default number of trees (N6-N7). I checked that the book gives neither.
+  - two questions whose topic is in the book but whose detail is not: the random seed behind Figure 3.3.1 and scikit-learn's default number of trees (N6-N7). Claude Code searched the book's text and found neither.
 - `scripts/evaluate.py` sends every question to the running API over HTTP (or, without `--via-http`, straight to the Python code) and checks two things automatically:
   - that the key words or numbers appear in the answer, and no listed wrong phrase does. This catches answers such as "It is false that k-NN and kernel SVM are slow". For not-in-book questions the answer must be "I don't know" with no sources.
   - that one returned source has the expected page and label on the same entry.
-- Every answer was also read against its reference answer. These judgments are kept apart from the automatic ones, in `tests/*_manual.json`, and shown in the "Manual" column. TODO (Alif): the manual judgments were made by Claude Code during the fix round; check them yourself.
+- Every answer was also read against its reference answer. These judgments are kept apart from the automatic ones, in `tests/*_manual.json`, and shown in the "Manual" column. These judgments were made by Claude Code. I checked the answers shown in the demo video against the PDF myself.
 - Questions that failed before were asked 3 to 5 more times. Every attempt is kept, including failures.
 - `python -m pytest -q` runs 155 offline tests with a fake model: 148 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
   - the pages cited for page-spanning chunks, including an answer with facts from both pages;
@@ -192,7 +190,7 @@ Two more audits of commit `c7d11af` (one by Codex, one by Claude Code) found mor
 ### Gemini `gemini-3.5-flash-lite`, 41 questions
 
 - 41 of 41 passed the automatic check.
-- By hand, 41 of 41 were correct, with every source on the expected page. TODO (Alif): these judgments were made by Claude Code; check them yourself.
+- By hand, 41 of 41 were correct, with every source on the expected page. These judgments were made by Claude Code.
 - C9's first reply used `round()`. The calculator refused it, the model was asked once more, and the corrected reply was right (190 / 680 = 27.94%).
 - There were no service errors.
 - The code was commit `1c72456`. The wording of the follow-up prompt was changed after the run had started. The follow-up did not run in any of the 37 answers that called the model, so that change could not affect these results.
@@ -381,7 +379,7 @@ The prompt tells the model to find every number a formula needs in the named exa
 
 ## Limits of this test
 
-- The questions were written by us (Claude Code drafted them; the four task examples are from the task). Questions from someone else may be harder.
+- The questions were drafted by Claude Code; the four task examples are from the task. Questions from someone else may be harder.
 - The full 41-question runs were on Gemini flash-lite only: `1c72456`, `eb633a1` and `ebb6396` in full, and `619a6f8` up to question 25, when Gemini's free daily quota ran out. The current code (`19a3e24`) differs from `619a6f8` in the calculator, which was checked offline, and in the support check for an added sentence. Live, only Groq's answers to A1-A3, A4 and B5 used `ed1a239`, and only A4 (right) used `19a3e24`. C9 has not been answered on either. Groq, the demo model, ran out of free quota on 10 December. With commit `75772f7` it answered the four task examples and C9 three times before its quota ran out again. Groq was then kept for the demo, except for two checks of `ed1a239`: A1-A3 right, then a quota error at A4; later B5 right, A4 without lasso and a quota error at C9. With `19a3e24`, A4 was right and C9 got a quota error again.
 - Answers vary between runs even at temperature 0. That is why the repeats are reported with every attempt.
 - The manual review was done by an AI assistant, not by a second person.

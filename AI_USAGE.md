@@ -1,7 +1,5 @@
 # AI usage
 
-> TODO (Alif): read every line, change anything that is not exactly what happened, fill the TODO parts, then delete this note.
-
 ## Tools I used and what for
 
 | Tool | Used for |
@@ -25,29 +23,36 @@
 | Claude Code, wording pass (11 Dec) | Edited `README.md`, `ARCHITECTURE.md`, `TEST_REPORT.md` and this file for plainer wording, following Wikipedia's "Signs of AI writing" list: bold labels removed, label lines turned into headings, some list items rewritten as sentences. No facts, numbers, results or TODO notes were changed. |
 | Codex, audit of `feabbe1` (11 Dec) | Found no new code problem. Found that `TEST_REPORT.md` still named `619a6f8` as the code of the last live runs and said A4, B5 and C9 got Groq's quota message, when only A4 was asked. Claude Code corrected the report and the README sentence. |
 | Claude Code, Groq check (11 Dec) | Ran A4, B5 and C9 on Groq with `ed1a239`: B5 right, A4 without lasso, C9 a quota error. Found that the support check dropped a true sentence taken from an excerpt the answer had not cited; fixed in `19a3e24` with two tests. Asked again with `19a3e24`: A4 right, C9 a quota error again. |
+| Claude Code, final notes (11 Dec) | At my request, filled the last open notes in this file and `TEST_REPORT.md` with what I did, and changed "I" to "Claude Code" in README and TEST_REPORT where Claude Code had done the work. |
 | Claude Code, after the web-page test (11 Dec) | A3 on Groq failed because the model used an earlier calculation's name (`pred * 1000`). Claude Code made the calculator put that calculation's expression in its place; two tests. |
-| TODO (Alif): any other tool (ChatGPT, Copilot, ...) or "none" | |
 
 ## Which parts AI wrote, and which I wrote or changed
 
-### Written by AI (Claude Code), then run and checked by me
+### Written by AI (Claude Code)
 
 - `app/` (extract, chunks, retrieval, llm, calculator, rag, main), `scripts/` and `tests/`.
-- `data/figure_descriptions.json`: Claude looked at each figure image rendered from the PDF, described it, and compared the description with the PDF page. TODO (Alif): say whether you also checked each description against the PDF yourself; if you did not, leave this line as it is.
+- `data/figure_descriptions.json`: Claude looked at each figure image rendered from the PDF, described it, and compared the description with the PDF page.
 - The first drafts of `README.md`, `ARCHITECTURE.md`, `TEST_REPORT.md` and this file.
 
 ### Written or changed by me
 
-- TODO (Alif): for example, rewrote README and TEST_REPORT in my own words; chose the test questions in category X; changed Y in the prompt; decided Z.
-- TODO (Alif): the decisions you made, for example Groq or Gemini, keeping the book PDF out of the public repo, which bonus parts to include.
+- I created the free Groq and Gemini API keys and put them in `.env`. They are not in the repository.
+- I approved the plan before the build started, and made the repository public after NidusLab's email said it must be public.
+- I had Codex audit the repository six times and gave each list of problems to Claude Code to fix. I asked for the tests to be run again after the fixes.
+- I asked for the documents to be rewritten in plainer words. The wording is still mostly Claude Code's.
+- I tested the chatbot on its web page before recording, and found the house-price failure described below.
+- I recorded the demo video with Groq on a second computer, set up from the public repository, and checked its answers against the PDF.
 
-## One AI idea I rejected
+## One AI idea that was rejected
 
-TODO (Alif): pick the one that is true for you, or write your own. Two that really happened in this build:
-- sentence-transformers (PyTorch) for embeddings. The first plan used sentence-transformers. On my machine it failed with an import error against the installed `transformers` package, and it pulls in PyTorch, which is a very large install for a 48-page book. It was replaced by fastembed, which runs the same kind of model (bge-small) on ONNX without PyTorch.
+- sentence-transformers (PyTorch) for embeddings. The first plan used sentence-transformers. On my machine it failed with an import error against the installed `transformers` package, and it pulls in PyTorch, which is a very large install for a 48-page book. It was replaced by fastembed, which runs the same kind of model (bge-small) on ONNX without PyTorch. That also suits my slow internet connection.
 - PyMuPDF's built-in `find_tables()`. The book's tables have only horizontal lines and no cell borders, so this method has nothing to detect cells with. The tables are rebuilt from the positions of the words instead.
 
 ## One AI mistake I caught
+
+While testing the web page before recording, I asked the house-price question from the task and got an error instead of an answer. The model had split the sum into two calculations and written the second one as `pred * 1000`, using the name of the first result. The calculator only accepts numbers, so it refused, and the model made the same mistake in its corrected reply, so the API returned an error. The offline tests had not caught this, because the fake model in the tests never used a name. Claude Code fixed it in `d52a32c`: an earlier calculation's name is now replaced by its expression in brackets, so the working shows `(40 + 2.1 × 70 − 1.5 × 5) × 1000 = 179,500`. The same question worked in the demo video.
+
+## Other AI mistakes found during the build
 
 The first table extractor lost two tables and the sigmoid formula. The AI's first version stopped reading a table at the first line in normal body-size font. Two tables are printed in body-size font: Table 1.2.1 (the toy housing data) and Table 5.3.1 (the confusion matrix). Both came out empty. The same rule let Table 5.3.2 swallow the heading of the "Worked Example" box below it. In the same run, the sigmoid equation (4.1.1) came out as just `sigmoid(z) =`: its fraction is printed on two stacked lines, and the code expected the numerator on the "=" line.
 
@@ -57,7 +62,7 @@ This was caught by printing every table and equation (`scripts/show_extraction.p
 
 `tests/test_app.py` now checks that all 15 tables, 18 figures and 4 equations are found, and checks the cells of Table A.1.1 and the sigmoid formula.
 
-Another real one: an out-of-date model name. The AI set `gemini-2.5-flash` as the default Gemini model. The first real test returned HTTP 404: "This model ... is no longer available to new users". The AI's knowledge of model names was out of date. I listed the models my key can use through the API and switched to `gemini-3.5-flash`. That model's free tier then allowed only 20 requests a day, so the default is now `gemini-3.5-flash-lite`.
+Another real one: an out-of-date model name. The AI set `gemini-2.5-flash` as the default Gemini model. The first real test returned HTTP 404: "This model ... is no longer available to new users". The AI's knowledge of model names was out of date. Claude Code listed the models my key can use through the API and switched to `gemini-3.5-flash`. That model's free tier then allowed only 20 requests a day, so the default is now `gemini-3.5-flash-lite`.
 
 ### Mistakes found by the Codex audit (10 Dec) and fixed by Claude Code
 
@@ -95,5 +100,3 @@ The decimal fix itself was incomplete. Claude Code read each number back from th
 ### Mistake found by the Groq check of A4, B5 and C9 (11 Dec)
 
 The support check Claude Code wrote compared an added sentence only with the excerpts the answer cited. On Groq, A4's follow-up gave a true sentence quoted from an excerpt the model was shown but the answer did not cite, and the check dropped it, so A4 again did not name lasso. Fixed in `19a3e24`: one more excerpt may back the sentence, and it is then cited.
-
-TODO (Alif): if you caught a different mistake yourself while testing (a wrong answer, a wrong page), it is better to describe that one.

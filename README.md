@@ -82,19 +82,19 @@ docker run -p 8000:8000 --env-file .env -v "${PWD}/data/Machine_Learning_Essenti
 
 ### Reading the PDF (PyMuPDF)
 
-I printed what the extractor saw on each page first (`scripts/show_extraction.py`).
+The first step was to print what the extractor saw on each page (`scripts/show_extraction.py`).
 The book is made with LaTeX, and its layout is very regular:
 - body text is about 10 pt, and section headings are about 14 pt;
 - captions start with a bold "Table X.Y.Z." or "Figure X.Y.Z.";
 - text inside figures and tables is smaller;
-- every page has a running header at the top, which I remove.
+- every page has a running header at the top, which is removed.
 
-pdfplumber ran many words together on this file (missing spaces), so I used PyMuPDF.
+pdfplumber ran many words together on this file (missing spaces), so the project uses PyMuPDF.
 
 ### Tables
 
 The tables have only horizontal rules (booktabs), so PyMuPDF's `find_tables()` cannot find cell borders.
-I rebuild each table from the positions of its words:
+Each table is rebuilt from the positions of its words:
 - Words on the same baseline form a row.
 - The white gaps that no word crosses are the column gutters.
 - A line whose cells all start in lower case is the wrapped end of the row above, so "Radial basis func-" + "tion" becomes "Radial basis function".

@@ -25,7 +25,7 @@
   - that one returned source has the expected page and label on the same entry.
 - Every answer was also read against its reference answer. These judgments are kept apart from the automatic ones, in `tests/*_manual.json`, and shown in the "Manual" column. TODO (Alif): the manual judgments were made by Claude Code during the fix round; check them yourself.
 - Questions that failed before were asked 3 to 5 more times. Every attempt is kept, including failures.
-- `python -m pytest -q` runs 153 offline tests with a fake model: 146 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
+- `python -m pytest -q` runs 155 offline tests with a fake model: 148 pass, and 7 are marked `xfail` (known misses of the table check, see below). They cover:
   - the pages cited for page-spanning chunks, including an answer with facts from both pages;
   - calculator failures, very large numbers (also nested powers), percentages, very small results (never shown as 0), small real differences (never set to 0) and numbers with more digits than a float holds;
   - malformed model replies and provider replies, including braces that are not a valid placeholder;
@@ -375,6 +375,7 @@ The prompt tells the model to find every number a formula needs in the named exa
 - Intervals were deleted from answers. The rule that removes excerpt numbers like `[4]` also removed `[0, 1]`, so "outputs values in [0, 1]" became "outputs values in". Brackets are now removed only when every number in them is a real excerpt number. No saved answer had been hit.
 - Very small results were shown as 0 (`0.00001` became "0"). Numbers below 0.01 now keep four significant digits.
 - Two problems in the token statistics. The tokens of a reply that was not JSON were not counted, and `/stats` gave a bare HTTP 500 when the last line of its log was cut off (for example when the server stopped while writing it). Both are fixed and tested.
+- A calculation that used an earlier one's name. On Groq (11 Dec, web page), A3 got a 503: the model wrote `pred_usd = pred * 1000`, and the calculator refused the name `pred` in the first reply and in the corrected one. Now the name of an earlier calculation is replaced by that calculation's expression in brackets, so the working shows `(40 + 2.1 × 70 − 1.5 × 5) × 1000 = 179,500`. Any other name is still refused. Two tests; the 199 saved calculations give the same results.
 - Calculations the calculator refuses. The model sometimes wrote `round(...)` or a variable name (`ill * 0.95`). No number was invented: the model was asked once more, and on a second failure the API returned a clear 503. The prompt now says results are rounded automatically, and the error message names what is allowed.
 - Restated number, mixed table cell, a spurious "No", odd characters (non-breaking hyphens) and Gemini's 20-requests-a-day model were fixed in the first round (see the git history).
 

@@ -61,7 +61,7 @@ docker run -p 8000:8000 --env-file .env -v "${PWD}/data/Machine_Learning_Essenti
 
 ### Tests
 
-- `python -m pytest -q` runs 153 tests (`tests/test_app.py`, `tests/test_checks.py`) with no API key: the model is replaced by a fake. 146 pass. The other 7 are marked `xfail`: they record sentences that the table check judges wrongly today (see "What doesn't work well"). The first run needs the internet once, to download the 65 MB embedding model.
+- `python -m pytest -q` runs 155 tests (`tests/test_app.py`, `tests/test_checks.py`) with no API key: the model is replaced by a fake. 148 pass. The other 7 are marked `xfail`: they record sentences that the table check judges wrongly today (see "What doesn't work well"). The first run needs the internet once, to download the 65 MB embedding model.
 - `python scripts/evaluate.py --out results_mine` runs the 41 test questions against the real model and writes `tests/results_mine.md`. Add `--via-http http://127.0.0.1:8000` to test a running server, `--only C2,C3 --repeat 5` to repeat questions (every attempt is kept), and `--resume` to continue a run that stopped on a quota error. Results are saved after every question.
 - Saved runs (see `TEST_REPORT.md`):
   - `tests/results_groq.md` and `tests/results_gemini.md`: 10 Dec, the first 25 questions, before the fixes;

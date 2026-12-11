@@ -201,17 +201,24 @@ def _check_reply(data, hits: list[Hit]) -> Reply:
 def _calculate(answer: str, calcs: list[Calculation]) -> str:
     """Do every calculation in Python and put the results into the answer. Any failure is a BadReply:
     a number the model wrote itself is never shown in place of a failed calculation."""
-    results, working = {}, []
+    results, working, earlier = {}, [], {}
     for c in calcs:
         name = c.name.strip()
+        # The model sometimes uses an earlier calculation's name ("pred_usd" = pred * 1000; Groq, 11 Dec). Its
+        # expression is put in its place in brackets, so every number is still written out and computed here.
+        expression = c.expression
+        for prev, prev_expr in earlier.items():
+            expression = re.sub(rf"(?<![\w.]){re.escape(prev)}(?![\w(])", lambda _: f"({prev_expr})", expression)
         try:
-            shown = calculator.fmt(calculator.evaluate(c.expression))
+            shown = calculator.fmt(calculator.evaluate(expression))
         except calculator.CalcError as e:
             raise BadReply(f"the calculation '{name}' = {c.expression} could not be done: {e}") from e
         results[name] = shown
-        if not re.fullmatch(r"[\d.\s]+", calculator.normalise(c.expression)):  # not just a number copied from the book
+        if re.fullmatch(r"[A-Za-z_]\w*", name) and name not in calculator._FUNCS and name not in calculator._CONSTS:
+            earlier[name] = expression
+        if not re.fullmatch(r"[\d.\s]+", calculator.normalise(expression)):  # not just a number copied from the book
             unit = c.unit.strip()
-            working.append(f"{name.replace('_', ' ')}: {calculator.pretty(c.expression)} = {shown}{(' ' + unit) if unit else ''}")
+            working.append(f"{name.replace('_', ' ')}: {calculator.pretty(expression)} = {shown}{(' ' + unit) if unit else ''}")
 
     def fill(m: re.Match) -> str:
         name = m.group(1).strip()

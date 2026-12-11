@@ -700,3 +700,24 @@ def test_table_check_on_other_tables(tables, label, sentence, true):
 
     hit = type("Hit", (), {"chunk": tables[label]})()
     assert rag._supported(sentence, [hit]) is true
+
+
+# ----------------------------------------------------------------------------- a calculation that uses an earlier one's name
+def test_a_calculation_may_use_the_name_of_an_earlier_one():
+    """Groq, 11 Dec, A3 on the web page: 'pred_usd' = pred * 1000 was refused twice ('names such as pred
+    are not allowed'), and the question got a 503. The earlier expression now takes the name's place."""
+    from app import rag
+    calcs = [rag.Calculation(name="pred", expression="40 + 2.1*70 - 1.5*5", unit="thousand dollars"),
+             rag.Calculation(name="pred_usd", expression="pred * 1000", unit="dollars")]
+    out = rag._calculate("The price is {pred_usd} dollars.", calcs)
+    assert out.startswith("The price is 179,500 dollars.")
+    assert "(40 + 2.1 × 70 − 1.5 × 5) × 1000 = 179,500" in out
+
+
+def test_a_name_that_is_not_an_earlier_calculation_is_still_refused():
+    from app import rag
+    for calcs in ([rag.Calculation(name="a", expression="price * 1000")],
+                  [rag.Calculation(name="b", expression="later + 1"), rag.Calculation(name="later", expression="2")],
+                  [rag.Calculation(name="pred", expression="2"), rag.Calculation(name="x", expression="predicted * 3")]):
+        with pytest.raises(rag.BadReply):
+            rag._calculate("{x}", calcs)

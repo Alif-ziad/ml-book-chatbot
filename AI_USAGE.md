@@ -25,6 +25,7 @@
 | Claude Code, wording pass (11 Dec) | Edited `README.md`, `ARCHITECTURE.md`, `TEST_REPORT.md` and this file for plainer wording, following Wikipedia's "Signs of AI writing" list: bold labels removed, label lines turned into headings, some list items rewritten as sentences. No facts, numbers, results or TODO notes were changed. |
 | Codex, audit of `feabbe1` (11 Dec) | Found no new code problem. Found that `TEST_REPORT.md` still named `619a6f8` as the code of the last live runs and said A4, B5 and C9 got Groq's quota message, when only A4 was asked. Claude Code corrected the report and the README sentence. |
 | Claude Code, Groq check (11 Dec) | Ran A4, B5 and C9 on Groq with `ed1a239`: B5 right, A4 without lasso, C9 a quota error. Found that the support check dropped a true sentence taken from an excerpt the answer had not cited; fixed in `19a3e24` with two tests. Asked again with `19a3e24`: A4 right, C9 a quota error again. |
+| Claude Code, after the web-page test (11 Dec) | A3 on Groq failed because the model used an earlier calculation's name (`pred * 1000`). Claude Code made the calculator put that calculation's expression in its place; two tests. |
 | TODO (Alif): any other tool (ChatGPT, Copilot, ...) or "none" | |
 
 ## Which parts AI wrote, and which I wrote or changed
